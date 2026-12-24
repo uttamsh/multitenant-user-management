@@ -925,3 +925,35 @@ go vet ./...
 RBAC_TEST_DATABASE_URL='<local-development-postgres-url>' \
   go test ./internal/rbac -run 'TestPostgres(RBAC|PermissionCache)' -count=1 -v
 ```
+
+## Phase 8.5: required PostgreSQL test gate
+
+Run database-free checks with the three integration variables unset:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py' -v
+go build ./...
+go vet ./...
+go test ./... -count=1 -coverprofile=coverage-unit.out
+CGO_ENABLED=1 go test -race ./... -count=1
+```
+
+For integration testing, privately configure `AUTH_TEST_DATABASE_URL`,
+`PHASE3_TEST_DATABASE_URL` and `RBAC_TEST_DATABASE_URL` with approved loopback
+PostgreSQL URLs. The database role must be able to create/drop private schemas.
+Do not paste credentials into tracked files or terminal output. Each suite applies
+migrations only inside its unique schema, excludes `public` from its search path,
+and removes that schema on cleanup. No container reset or development migration
+is required.
+
+```sh
+python3 scripts/run-integration-tests.py
+CGO_ENABLED=1 python3 scripts/run-integration-tests.py -race
+```
+
+The runner fails before starting Go when configuration is missing or non-local.
+It also rejects skipped required suites/subtests, missing suite results and Go
+failures. Coverage and private diagnostic logs are ignored by Git. GitHub Actions
+runs the same gate against an ephemeral PostgreSQL 16 service. See
+[Phase 8.5 validation](docs/phase8-5-validation.md) for measured coverage, executed
+scenarios and remaining gaps.

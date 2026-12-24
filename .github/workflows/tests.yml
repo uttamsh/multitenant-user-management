@@ -1,0 +1,65 @@
+name: Go security and integration tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Unit tests, build and vet (no database)
+        shell: bash
+        run: |
+          unset AUTH_TEST_DATABASE_URL PHASE3_TEST_DATABASE_URL RBAC_TEST_DATABASE_URL
+          python3 -m unittest discover -s scripts -p 'test_*.py' -v
+          go build ./...
+          go vet ./...
+          go test ./... -count=1 -coverprofile=coverage-unit.out
+          CGO_ENABLED=1 go test -race ./... -count=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-coverage
+          path: coverage-unit.out
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: multitenant_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d multitenant_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      AUTH_TEST_DATABASE_URL: postgres://ci:ci-only-password@127.0.0.1:5432/multitenant_test?sslmode=disable
+      PHASE3_TEST_DATABASE_URL: postgres://ci:ci-only-password@127.0.0.1:5432/multitenant_test?sslmode=disable
+      RBAC_TEST_DATABASE_URL: postgres://ci:ci-only-password@127.0.0.1:5432/multitenant_test?sslmode=disable
+      CGO_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: PostgreSQL coverage (missing configuration or skips fail)
+        run: python3 scripts/run-integration-tests.py
+      - name: PostgreSQL race tests (required suites checked again)
+        run: python3 scripts/run-integration-tests.py -race
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-coverage-and-log
+          path: |
+            coverage-integration.out
+            coverage-integration.log

@@ -222,6 +222,36 @@ func TestPostgresPhase3(t *testing.T) {
 		_, err = us.Update(ctx, a, p1.ID, user.UpdateRequest{FullName: &name, ExpectedUpdatedAt: p1.UpdatedAt})
 		assertErr(t, err, access.ErrConflict)
 	})
+	t.Run("delete uses exact profile timestamp rather than membership timestamp", func(t *testing.T) {
+		u := create(t, a, "version-precision@example.test")
+		// Set a deterministic microsecond value only on this disposable fixture.
+		if _, err := pool.Exec(ctx, `UPDATE users SET updated_at='2026-01-02T03:04:05.123456Z' WHERE id=$1`, u.ID); err != nil {
+			t.Fatal(err)
+		}
+		latest, err := us.Get(ctx, a, u.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		changed, err := us.SetMembershipStatus(ctx, a, u.ID, user.MembershipStatusRequest{Status: "suspended", ExpectedUpdatedAt: latest.Membership.UpdatedAt})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertErr(t, us.SoftDelete(ctx, a, u.ID, user.VersionRequest{ExpectedUpdatedAt: changed.UpdatedAt}), access.ErrConflict)
+		assertErr(t, us.SoftDelete(ctx, a, u.ID, user.VersionRequest{ExpectedUpdatedAt: latest.UpdatedAt.Truncate(time.Millisecond)}), access.ErrConflict)
+		// The exact latest top-level timestamp survives JSON round-trip unchanged.
+		encoded, err := json.Marshal(latest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var decoded user.User
+		if err := json.Unmarshal(encoded, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		if err := us.SoftDelete(ctx, a, u.ID, version(decoded)); err != nil {
+			t.Fatal(err)
+		}
+	})
+
 	t.Run("soft delete retains rows and excludes user", func(t *testing.T) {
 		u := create(t, a, "softdelete@example.test")
 		if err := us.SoftDelete(ctx, a, u.ID, version(u)); err != nil {
@@ -451,6 +481,38 @@ func TestPostgresPhase3(t *testing.T) {
 		call(http.MethodGet, "/api/v1/tenant", "", 200)
 		call(http.MethodGet, "/api/v1/users?page=1&page_size=2&membership_status=active", "", 200)
 	})
+	t.Run("user and membership audit attribution", func(t *testing.T) {
+		u := create(t, a, "audit-fields@example.test")
+		name := "Audited update"
+		u, err := us.Update(ctx, a, u.ID, user.UpdateRequest{FullName: &name, ExpectedUpdatedAt: u.UpdatedAt})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := us.AddMembership(ctx, b, user.MembershipRequest{UserID: u.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err = us.SetMembershipStatus(ctx, b, u.ID, user.MembershipStatusRequest{Status: "suspended", ExpectedUpdatedAt: m.UpdatedAt})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := us.RemoveMembership(ctx, b, u.ID, user.VersionRequest{ExpectedUpdatedAt: m.UpdatedAt}); err != nil {
+			t.Fatal(err)
+		}
+		if err := us.SoftDelete(ctx, a, u.ID, version(u)); err != nil {
+			t.Fatal(err)
+		}
+		for _, tc := range []struct {
+			actor  auth.Identity
+			action string
+		}{{a, "user.create"}, {a, "user.update"}, {a, "user.delete"}, {a, "membership.create"}, {a, "membership.remove"}, {b, "membership.create"}, {b, "membership.status"}, {b, "membership.remove"}} {
+			var count int
+			if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit_logs WHERE tenant_id=$1 AND actor_id=$2 AND action=$3 AND target_type='user' AND target_id=$4 AND created_at IS NOT NULL AND metadata='{}'::jsonb`, tc.actor.TenantID, tc.actor.UserID, tc.action, u.ID).Scan(&count); err != nil || count != 1 {
+				t.Fatalf("incomplete attribution for %s", tc.action)
+			}
+		}
+	})
+
 	t.Run("audit failure rolls back multi table operations", func(t *testing.T) {
 		_, err := pool.Exec(ctx, `CREATE FUNCTION reject_test_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test audit failure'; END $$;
  CREATE TRIGGER reject_test_audit BEFORE INSERT ON audit_logs FOR EACH ROW EXECUTE FUNCTION reject_test_audit()`)

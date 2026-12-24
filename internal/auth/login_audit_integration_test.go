@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -119,6 +120,34 @@ func testLoginAuditTransaction(t *testing.T, ctx context.Context, pool *pgxpool.
 			if strings.Contains(logs.String(), value) {
 				t.Fatal("audit failure exposed driver details or credentials in logs")
 			}
+		}
+	})
+
+	t.Run("deferred commit rejection returns no credentials or partial session", func(t *testing.T) {
+		// A deferred constraint trigger accepts both INSERTs, then deterministically
+		// rejects COMMIT. This exercises commit failure without disconnect races.
+		_, err := pool.Exec(ctx, `CREATE FUNCTION reject_login_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN IF NEW.action='auth.login.success' THEN RAISE EXCEPTION 'test deferred audit rejection' USING ERRCODE='23514'; END IF; RETURN NEW; END $$;
+ CREATE CONSTRAINT TRIGGER reject_login_commit AFTER INSERT ON audit_logs
+ DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_login_commit()`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			cleanup, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if _, err := pool.Exec(cleanup, `DROP TRIGGER reject_login_commit ON audit_logs; DROP FUNCTION reject_login_commit()`); err != nil {
+				t.Error("isolated deferred trigger cleanup failed")
+			}
+		})
+		sessions, successes := counts(t)
+		pair, err := service.Login(ctx, valid)
+		var rejected *pgconn.PgError
+		if !errors.As(err, &rejected) || rejected.Code != "23514" || pair != (TokenPair{}) {
+			t.Fatal("commit rejection must propagate without returned credentials")
+		}
+		if current, audits := counts(t); current != sessions || audits != successes {
+			t.Fatal("commit rejection left a usable refresh session or success audit")
 		}
 	})
 
