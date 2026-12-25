@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/uttam/multitenant-user-management/internal/tenantpermissions"
 	"time"
 )
 
@@ -82,22 +83,8 @@ type RolePage struct {
 // Catalog defines supported permissions, with no wildcard/admin-name bypass.
 func Catalog() []Permission {
 	var result []Permission
-	for _, entry := range []struct {
-		resource string
-		actions  []string
-	}{
-		{"tenant", []string{"read", "update", "status"}},
-		{"user", []string{"create", "read", "update", "delete"}},
-		{"membership", []string{"create", "update", "delete"}},
-		{"role", []string{"create", "read", "update", "delete"}},
-		{"role_permission", []string{"assign", "remove"}},
-		{"user_role", []string{"assign", "remove"}},
-		{"permission", []string{"read"}},
-		{"user_permission", []string{"read"}},
-	} {
-		for _, action := range entry.actions {
-			result = append(result, Permission{Resource: entry.resource, Action: action})
-		}
+	for _, p := range tenantpermissions.All() {
+		result = append(result, Permission{Resource: p.Resource, Action: p.Action})
 	}
 	return result
 }

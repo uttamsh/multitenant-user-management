@@ -846,7 +846,8 @@ go test -race ./...
 ```
 
 For a documentation-only pass, keep `AUTH_TEST_DATABASE_URL`,
-`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL` and `PLATFORM_TEST_DATABASE_URL` unset. Opt-in integration
+`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL`, `PLATFORM_TEST_DATABASE_URL`
+and `PROVISIONING_TEST_DATABASE_URL` unset. Opt-in integration
 tests create/drop test schemas and must not run under a no-database-mutation
 instruction. Prior successful integration/live results are historical evidence,
 not Phase 5 reruns. See the validation report for exact flags/results.
@@ -942,7 +943,8 @@ CGO_ENABLED=1 go test -race ./... -count=1
 ```
 
 For integration testing, privately configure `AUTH_TEST_DATABASE_URL`,
-`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL` and `PLATFORM_TEST_DATABASE_URL` with approved loopback
+`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL`, `PLATFORM_TEST_DATABASE_URL`
+and `PROVISIONING_TEST_DATABASE_URL` with approved loopback
 PostgreSQL URLs. The database role must be able to create/drop private schemas.
 Do not paste credentials into tracked files or terminal output. Each suite applies
 migrations only inside its unique schema, excludes `public` from its search path,
@@ -973,6 +975,13 @@ replay, permission policy and shared attempt budgets. The complete application
 still registers only its original 30 operations: platform HTTP components are
 test-composed and unpublished. `PLATFORM_ENABLED=true` currently fails startup
 until the full reviewed bundle is ready. See [Phase 10.4 validation](docs/phase10-4-validation.md).
+
+Phase 10.5 adds the eighth mandatory suite, `TestPostgresProvisioning`, for the
+shared transactional tenant provisioning core and scoped idempotency. Existing
+CLI flags/modes and twenty administrator grants remain compatible. Migration 005
+is applied only in disposable test schemas during validation; development public
+migrations need explicit approval. Platform provisioning remains non-callable until
+the secure invitation lifecycle is ready. See [Phase 10.5 validation](docs/phase10-5-validation.md).
 
 ## Final submission and CI review
 

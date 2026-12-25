@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uttam/multitenant-user-management/internal/access"
 	"github.com/uttam/multitenant-user-management/internal/auth"
+	"github.com/uttam/multitenant-user-management/internal/provisioning"
 )
 
 type Repository interface {
@@ -181,13 +182,7 @@ func (r *PostgresRepository) RolePermissions(ctx context.Context, id auth.Identi
 	return result, err
 }
 func ensurePermission(ctx context.Context, tx pgx.Tx, p PermissionRequest) (string, bool, error) {
-	tag, err := tx.Exec(ctx, `INSERT INTO permissions(resource,action) VALUES($1,$2) ON CONFLICT(resource,action) DO NOTHING`, p.Resource, p.Action)
-	if err != nil {
-		return "", false, err
-	}
-	var id string
-	err = tx.QueryRow(ctx, `SELECT id::text FROM permissions WHERE resource=$1 AND action=$2`, p.Resource, p.Action).Scan(&id)
-	return id, tag.RowsAffected() == 1, err
+	return provisioning.EnsurePermissionTx(ctx, tx, p.Resource, p.Action)
 }
 func (r *PostgresRepository) ChangePermission(ctx context.Context, id auth.Identity, roleID string, req PermissionRequest, assign bool) error {
 	return access.Scoped(ctx, r.pool, id, true, false, func(tx pgx.Tx) error {

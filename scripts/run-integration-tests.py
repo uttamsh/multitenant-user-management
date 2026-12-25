@@ -7,7 +7,7 @@ import subprocess
 import sys
 from urllib.parse import urlparse
 
-REQUIRED_ENV = ('AUTH_TEST_DATABASE_URL', 'PHASE3_TEST_DATABASE_URL', 'RBAC_TEST_DATABASE_URL', 'PLATFORM_TEST_DATABASE_URL')
+REQUIRED_ENV = ('AUTH_TEST_DATABASE_URL', 'PHASE3_TEST_DATABASE_URL', 'RBAC_TEST_DATABASE_URL', 'PLATFORM_TEST_DATABASE_URL', 'PROVISIONING_TEST_DATABASE_URL')
 ROOT = Path(__file__).resolve().parent.parent
 MODULE = (ROOT / 'go.mod').read_text().splitlines()[0].split()[1]
 REQUIRED = {(MODULE + '/internal/auth', 'TestPostgresAuthentication'),
@@ -16,7 +16,8 @@ REQUIRED = {(MODULE + '/internal/auth', 'TestPostgresAuthentication'),
             (MODULE + '/internal/rbac', 'TestPostgresPermissionCache'),
             (MODULE + '/internal/rbac', 'TestPostgresHardening'),
             (MODULE + '/internal/platform/auth', 'TestPostgresPlatformFoundation'),
-            (MODULE + '/internal/platform/auth', 'TestPostgresPlatformAuthentication')}
+            (MODULE + '/internal/platform/auth', 'TestPostgresPlatformAuthentication'),
+            (MODULE + '/internal/provisioning', 'TestPostgresProvisioning')}
 
 def main():
     os.umask(0o077)
@@ -62,7 +63,7 @@ def main():
             print('FAIL: required suite or subtest skipped: ' + package + '/' + name)
         print('Private diagnostic output: coverage-integration.log')
         return 1
-    print('PASS: all seven required PostgreSQL suites executed; none skipped')
+    print('PASS: all ' + str(len(REQUIRED)) + ' required PostgreSQL suites executed; none skipped')
     return 0
 
 if __name__ == '__main__':

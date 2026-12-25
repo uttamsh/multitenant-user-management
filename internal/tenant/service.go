@@ -2,12 +2,11 @@ package tenant
 
 import (
 	"context"
-	"regexp"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/uttam/multitenant-user-management/internal/access"
 	"github.com/uttam/multitenant-user-management/internal/auth"
+	"github.com/uttam/multitenant-user-management/internal/provisioning"
 )
 
 type Repository interface {
@@ -25,8 +24,6 @@ func NewService(repo Repository, policy access.Policy) *Service {
 	return &Service{repo: repo, policy: policy}
 }
 
-var codePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,49}$`)
-
 // Provision is for the explicit administrative CLI only; no HTTP route calls it.
 func (s *Service) Provision(ctx context.Context, req CreateRequest) (Tenant, error) {
 	req, err := NormalizeCreate(req)
@@ -37,16 +34,13 @@ func (s *Service) Provision(ctx context.Context, req CreateRequest) (Tenant, err
 }
 
 func NormalizeCreate(req CreateRequest) (CreateRequest, error) {
-	req.Name = strings.TrimSpace(req.Name)
-	req.Code = strings.TrimSpace(req.Code)
-	if !validName(req.Name) || !codePattern.MatchString(req.Code) {
-		return CreateRequest{}, access.ErrInvalid
+	name, code, err := provisioning.NormalizeCreate(req.Name, req.Code)
+	if err != nil {
+		return CreateRequest{}, err
 	}
-	return req, nil
+	return CreateRequest{Name: name, Code: code}, nil
 }
-func validName(name string) bool {
-	return name != "" && !strings.ContainsRune(name, '\x00') && utf8.ValidString(name) && utf8.RuneCountInString(name) <= 200
-}
+func validName(name string) bool { return provisioning.ValidName(name) }
 func (s *Service) Get(ctx context.Context, id auth.Identity) (Tenant, error) {
 	if err := access.Check(ctx, s.policy, id, "tenant.read"); err != nil {
 		return Tenant{}, err

@@ -159,6 +159,21 @@ This prevents history FKs from silently breaking existing RBAC behavior.
 audits. Never delete a tenant to compensate for a post-commit delivery failure.
 Retain legacy wrappers/common primitives rather than restoring split commits.
 
+### Phase 10.5 implementation status
+
+The common transaction-aware provisioning core, shared tenant catalog/validation,
+legacy CLI compatibility wrappers, 005 O1–O5 storage foundation and scoped
+idempotency/concurrency/audit logic are implemented. See
+[Phase 10.5 validation](phase10-5-validation.md). The public platform operation
+remains unconditionally unavailable; tests alone invoke private pending preparation
+through a hash-only invitation fixture. No production invitation factory, delivery,
+acceptance, recipient proof or new route is present. Verification/delivery tables
+are schema foundations, not implemented lifecycle workflows. Real platform
+publication still depends on 10.7/10.8 and explicit security/exposure review.
+The runner requires eight suites; all five DB URL variables must be set for its
+PostgreSQL gate. The Phase 10.1–10.4 checkpoint is local commit
+`e52b6c5a0c4fc0efc6bc9f570ec095cfd6b2ca4e`; Phase 10.5 is not approved for commit.
+
 ## 10.7 — Invitation lifecycle (implemented before publishing 10.6)
 
 **Proposed files:** `internal/invitation/{models,handler,service,repository}.go`,

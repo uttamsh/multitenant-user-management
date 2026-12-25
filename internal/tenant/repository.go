@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/uttam/multitenant-user-management/internal/access"
 	"github.com/uttam/multitenant-user-management/internal/auth"
+	"github.com/uttam/multitenant-user-management/internal/provisioning"
 )
 
 type PostgresRepository struct{ pool *pgxpool.Pool }
@@ -22,20 +23,11 @@ func scan(row pgx.Row) (Tenant, error) {
 }
 
 func (r *PostgresRepository) Provision(ctx context.Context, req CreateRequest) (Tenant, error) {
-	tx, err := r.pool.Begin(ctx)
+	v, err := provisioning.NewService(r.pool).LegacyCreate(ctx, req.Name, req.Code)
 	if err != nil {
 		return Tenant{}, err
 	}
-	defer access.Rollback(tx)
-	t, err := scan(tx.QueryRow(ctx, `INSERT INTO tenants(name,code) VALUES($1,$2) RETURNING `+columns, req.Name, req.Code))
-	if err != nil {
-		return Tenant{}, err
-	}
-	// CLI provisioning has no authenticated actor. No request data is audited.
-	if _, err := tx.Exec(ctx, `INSERT INTO audit_logs(tenant_id,action,target_type,target_id,metadata) VALUES($1,'tenant.create','tenant',$1,'{"source":"administrative_cli"}')`, t.ID); err != nil {
-		return Tenant{}, err
-	}
-	return t, access.DBError(tx.Commit(ctx))
+	return Tenant{ID: v.ID, Name: v.Name, Code: v.Code, Status: v.Status, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt}, nil
 }
 func (r *PostgresRepository) Get(ctx context.Context, id auth.Identity) (Tenant, error) {
 	var t Tenant
