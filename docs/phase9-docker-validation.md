@@ -181,8 +181,12 @@ The final corrected run passed every check above.
 
 The old missing-Buildx blocker is **resolved**. Remaining verification limits are:
 
-- The updated GitHub Actions references still require an approved publication
-  followed by a hosted run; this task did not commit or push.
+- Subsequent approved publication produced commit d7ab3f4. Hosted run
+  [51727556777](https://github.com/uttamsh/multitenant-user-management/actions/runs/51727556777)
+  passed for that exact commit, with jobs/artifact metadata and zero job annotations
+  independently verified. Raw logs and ZIPs remain inaccessible, so individual
+  suite output and console-only warning status are unverified; see
+  [hosted evidence](phase9-hosted-ci-validation.md).
 - Only linux/amd64 was run. No other-platform execution, load benchmark, image
   signing, SBOM or vulnerability scan was performed.
 - The reported build timings were not independently timed. Runtime configuration
@@ -227,5 +231,7 @@ This continuation changes only:
 2. `docs/final-submission-review.md` — resolves the old blocker and links current evidence.
 3. `README.md` — current fresh-image verification and validation-report link.
 
-Earlier uncommitted Phase 9 workflow/checklist/design changes remain in place.
-Nothing was committed, pushed, merged or deployed; publication awaits approval.
+At the time of Docker validation, Phase 9 changes were uncommitted. They were
+later approved and published as d7ab3f4, whose hosted run is now verified through
+API metadata. This documentation-only evidence follow-up remains uncommitted;
+no new commit, push, merge or deployment is performed.

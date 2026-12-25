@@ -974,10 +974,14 @@ unit and PostgreSQL 16 jobs, mandatory execution of five integration suites,
 race tests and coverage uploads. Phase 9 changes only the action references:
 `checkout@v5`, `setup-go@v6`, and `upload-artifact@v6` use Node 24. Self-hosted
 runners require version 2.327.1 or newer; this workflow uses GitHub-hosted
-`ubuntu-latest`. Inputs and test commands are preserved. The upgraded workflow
-must execute on GitHub after operator-approved publication before hosted success
-can be claimed. The earlier successful run supplied by the operator describes
-the preceding workflow, not the unpushed update.
+`ubuntu-latest`. Inputs and test commands are preserved. Hosted run
+[51727556777](https://github.com/uttamsh/multitenant-user-management/actions/runs/51727556777)
+passed for the exact Phase 9 commit `d7ab3f48140f423f425d4c7aa8ded6dac69b51bc`.
+GitHub API metadata confirms unit (2m 22s), PostgreSQL integration (2m 38s), both
+coverage artifacts and zero job check-run annotations. Raw log/ZIP downloads
+were access-restricted: individual suite output and console-only Node.js warning
+status are not independently verified. See [hosted CI evidence](docs/phase9-hosted-ci-validation.md).
+The CLI-only tenant creation caveat remains in the final submission review.
 
 The Dockerfile requires working BuildKit/buildx support. The former local Buildx
 blocker is resolved: the operator completed a fresh build, and its exact loaded
@@ -996,6 +1000,7 @@ docker image ls multitenant-api:phase9-validation
 The tested image used UID 65532, read-only API roots and loopback-only temporary
 ports. Swagger returned 200 in development and 404 in production by default.
 The Docker report records both size fields: image inspect reports 14.24 MiB,
-while image ls reports 56.7 MB on this containerd-backed host. The updated hosted
-CI run and documented production operating controls remain separate verification
-requirements. Do not treat a successful build or smoke test as production certification.
+while image ls reports 56.7 MB on this containerd-backed host. Hosted CI success
+is verified for the published Phase 9 commit; detailed log access and documented
+production operating controls remain separate limitations. A successful build,
+smoke test or hosted run does not certify production security.

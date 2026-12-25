@@ -8,13 +8,18 @@ HEAD was `a428cac` (`test: harden tenant isolation, RBAC and PostgreSQL integrat
 coverage`). Phase 8.5 tests, mandatory integration runner, CI workflow and coverage
 report are present. This review changes documentation and CI action references
 only; production Go code, existing tests, dependency files and migrations are
-preserved. No commit, push, merge or deployment is authorized or performed.
+preserved during the original validation. Subsequent approved publication created
+commit `d7ab3f48140f423f425d4c7aa8ded6dac69b51bc`; the hosted run below verifies
+that commit. This follow-up only updates documentation and does not create another
+commit, push, merge or deployment.
 
 **Recommendation: conditionally ready for assignment submission; not certified for
 production deployment.** Core implementation and fresh-image Docker validation
-are complete. The former missing-Buildx blocker is resolved. The remaining
-publication verification is a hosted run of the upgraded workflow after approval;
-completed local validation and operating limitations are recorded below.
+are complete. The former missing-Buildx blocker is resolved. Hosted workflow
+run [51727556777](https://github.com/uttamsh/multitenant-user-management/actions/runs/51727556777)
+succeeded at the exact published Phase 9 commit, confirmed through GitHub API
+metadata. Detailed hosted log/artifact contents remain access-restricted; observed
+results and limits are separated in [the hosted evidence](phase9-hosted-ci-validation.md).
 The evaluator must also accept administrative CLI tenant creation and the
 explicitly documented tenant lifecycle/shared-user restrictions. Test results do
 not establish production security or capacity.
@@ -57,7 +62,7 @@ Source references identify files and function-start lines at this review's HEAD.
 | Unit/integration/race tests including isolation | V | [Phase 8.5 tests](phase8-5-validation.md), `internal/*/*test.go`, [mandatory runner](../scripts/run-integration-tests.py) | Five opt-in PostgreSQL suites must execute in isolated schemas; fresh results below distinguish skips from executed tests |
 | Swagger documentation | V | [registrar](../internal/server/swagger.go), [contract tests](../internal/server/docs_test.go), [generated spec](swagger/swagger.json) | 30 operations/19 paths, security/permissions/23 DTOs/error statuses. No audit query, HTTP tenant creation or public registration invented |
 | README and Docker Compose | V | [README](../README.md), [Compose](../compose.yaml), [Dockerfile](../Dockerfile), [fresh Docker evidence](phase9-docker-validation.md) | Loaded fresh image inspected; development/production containers healthy; 39 expected HTTP statuses, isolation/revocation and preservation/cleanup checks passed |
-| Upgraded GitHub Actions workflow | I | [workflow](../.github/workflows/tests.yml), [upstream compatibility evidence below](#github-actions-review) | YAML/preservation checks and local test commands passed; changed action references have not executed in a new hosted run |
+| Upgraded GitHub Actions workflow | V | [workflow](../.github/workflows/tests.yml), [hosted run evidence](phase9-hosted-ci-validation.md) | Exact d7ab3f4 commit, two successful hosted jobs and artifact metadata verified; individual suite log lines and console-only warning text remain inaccessible |
 | ER diagram | V | [ERD](erd.md), all three migrations | All nine tables, nullable audit FKs, composite role/member keys and authorization_revision matched by source inspection |
 | Concise 1–2 page design deliverable | V | [submission-design.md](submission-design.md) | 875 whitespace-separated words, within 700–900 target. Actual A4 page count depends on formatting; detailed design preserved |
 | Source/migrations/development seed repository | V | Git HEAD, [seed CLI](../cmd/seed-dev/main.go), [wrapper](../scripts/seed-dev.sh) | Explicit development opt-in and idempotency tested; repository URL/host availability is not a new publication claim |
@@ -147,7 +152,8 @@ All three previous action types declare Node 20: `checkout@v4`, `setup-go@v5`,
 operator are not evidence that only two action types are affected. The linked
 [preceding hosted run](https://github.com/uttamsh/multitenant-user-management/actions/runs/51629112522)
 and successful artifacts are operator-reported; that page could not be independently
-retrieved during this review. This does not verify the unpushed update.
+retrieved during the original review. It does not serve as evidence for the
+updated workflow; the newly verified run below does.
 
 Only six `uses` references change:
 
@@ -165,10 +171,37 @@ artifact names/paths are preserved. There are no production credentials or
 repository-secret references in the workflow. Its fixed CI-only password belongs
 to the ephemeral service. Artifacts contain coverage/test logs, not `.env` files.
 
-**Updated hosted CI is unverified until an approved push/PR actually runs it.**
-Major tags remain movable; pinning reviewed SHAs and automated updates are a
-future supply-chain hardening option, not a change in this review. Local YAML/
-structure validation does not execute JavaScript actions or artifact uploads.
+### Hosted execution of the published Phase 9 commit
+
+GitHub REST API metadata independently verifies run
+[51727556777](https://github.com/uttamsh/multitenant-user-management/actions/runs/51727556777),
+workflow `Go security and integration tests`, push event, branch
+`feature/phase-9-final-submission`, and exact head SHA
+`d7ab3f48140f423f425d4c7aa8ded6dac69b51bc`. The run completed successfully.
+
+| Hosted evidence | Verified result |
+| --- | --- |
+| unit job | Success, **2m 22s**, 04:52:34–04:54:56 UTC on 25 December 2026 |
+| postgres-integration job | Success, **2m 38s**, 04:52:34–04:55:12 UTC |
+| integration-coverage-and-log artifact | Generated, not expired at inspection; **28,494 bytes** (reported UI **27.8 KB**) |
+| unit-coverage artifact | Generated, not expired at inspection; **8,014 bytes** (reported UI **7.83 KB**) |
+| Action steps | checkout@v5, setup-go@v6 and upload-artifact@v6 succeeded in both jobs |
+| Check-run annotations | **0** reported and empty annotation lists for both jobs |
+| Mandatory PostgreSQL gate steps | Coverage and race gate steps both succeeded; committed runner enforces five suites and skip rejection |
+| Individual hosted suite output / raw warning text | **Not directly inspected**: run/job logs returned HTTP 403; artifact ZIP downloads returned HTTP 401 |
+
+The user supplied screenshot observations for the durations/artifact labels; API
+metadata independently confirms them. The screenshot itself was not attached for
+visual inspection. Zero returned annotations does not prove console-only Node.js
+20 warnings are absent. Individual hosted PASS counts/zero-skip log lines and
+hosted profile percentages are not claimed without accessible logs/artifacts.
+See [the hosted validation report](phase9-hosted-ci-validation.md) for endpoint
+sources and the precise evidence boundary. Local suite execution remains separate.
+
+**The hosted workflow has passed for the exact published Phase 9 commit; overall
+hosted CI is no longer pending.** Future commits require their own run evidence.
+Major tags remain movable; pinning reviewed SHAs and automated updates are future
+hardening options. No CI configuration changes were made in this evidence update.
 
 ## ER diagram and Swagger review
 
@@ -206,6 +239,7 @@ GOCACHE=/tmp/phase9-go-build; race runs use CGO_ENABLED=1 with available C heade
 | Integration-enabled race tests | PASS, exit 0; 281 passing test/subtest events, all five required suites executed, zero test/suite skips or failures |
 | Internal cross-package coverage | PASS, exit 0; all five PostgreSQL suites executed without skips; 90.0% |
 | Workflow YAML and semantic-preservation comparison | PASS: only six action references changed |
+| Hosted workflow at published Phase 9 commit | PASS from API: run 51727556777, exact d7ab3f4 SHA, both jobs and artifact metadata successful; [log-access limits](phase9-hosted-ci-validation.md) |
 | Swagger static count and actual-route/DTO/security/permission contracts | PASS: 30 operations / 19 paths; all existing Go contracts passed |
 | `docker compose config --quiet` | PASS |
 | `python3 scripts/validate-docker.py --image` | PASS: Compose scope/hardening and existing image metadata; does not prove current image source identity |
@@ -239,8 +273,10 @@ events; the successful suite result is not inferred from package skip counts.
 
 ### Fresh coverage compared with Phase 8.5
 
-The same statement scopes reproduce Phase 8.5; this review adds no production
-statements or artificial tests to change the percentages.
+The same local statement scopes reproduce Phase 8.5; this review adds no production
+statements or artificial tests to change the percentages. These are completed
+local Phase 9 measurements, not percentages extracted from the inaccessible
+hosted coverage artifacts.
 
 | Scope | Phase 8.5 | Fresh Phase 9 | Covered/total statements |
 | --- | ---: | ---: | ---: |
@@ -304,8 +340,9 @@ they are documented in [the full Docker evidence](phase9-docker-validation.md).
 Docker reports inspect `.Size` as 14,928,126 bytes (14.24 MiB), while image-ls
 `.Size` is 56.7 MB on this containerd-backed host. Both observed fields are retained;
 the inspect value is not asserted to be the complete disk footprint. The old
-missing-Buildx/fresh-image verification blocker is **resolved**. Updated hosted CI,
-other CPU platforms, image vulnerability scanning and load tests remain unverified.
+missing-Buildx/fresh-image verification blocker is **resolved**. Hosted CI success
+is now verified for d7ab3f4; detailed hosted logs, other CPU platforms, image
+vulnerability scanning and load tests remain unverified.
 
 #### Earlier native-process evidence
 
@@ -346,8 +383,10 @@ and in the Docker report now complete the previously missing runtime validation.
 
 ## Remaining risks, submission conditions and next steps
 
-1. Obtain approval to publish the reviewed changes, then observe both upgraded
-   hosted CI jobs and artifact uploads. No push/commit is performed in this task.
+1. Overall hosted CI and artifact generation are verified for the published Phase 9
+   commit. Authenticated log/artifact access is still needed to inspect individual
+   hosted suite output and console-only warnings. This documentation-only follow-up
+   remains uncommitted; no further publication or merge is authorized.
 2. Confirm the assessor accepts CLI tenant creation. If API reactivation or editing
    shared global identities is required, agree the security model before coding.
 3. Before production exposure: TLS ingress, fresh credentials/secret management,
@@ -382,8 +421,10 @@ Tracked changes/new deliverables in this review:
 4. `docs/submission-design.md` — new 875-word submission document.
 5. `docs/final-submission-review.md` — this review, updated with resolved Docker validation.
 6. `docs/phase9-docker-validation.md` — fresh-image metadata, HTTP results and preservation/cleanup evidence.
+7. `docs/phase9-hosted-ci-validation.md` — verified hosted commit/jobs/artifacts/annotations and explicit inaccessible-log limits.
 
-Ignored local-only validation artifacts include `.tmp/phase9-docker-review/`
+Ignored local-only validation artifacts include `.tmp/phase9-hosted-evidence/`
+(private API responses for the read-only hosted evidence review), `.tmp/phase9-docker-review/`
 (owned-resource harness, private diagnostics and redacted Docker evidence) and
 `.tmp/phase9-review/` (review launcher,
 smoke helper, temporary binary/logs/exit markers and read-only public-table digest
@@ -493,3 +534,11 @@ Current-change/filename inspection found no staged changes or tracked private-fi
 candidates, and all three migration checksums match HEAD. This is not a full Git
 history secret scan or dependency vulnerability assessment. Documentation links and
 `git diff --check` passed. Production sources and Swagger artifacts remain unchanged.
+
+
+The hosted follow-up used read-only GitHub REST GETs for run 51727556777, its jobs,
+artifacts, job check-runs/annotations, and attempted log/artifact downloads. Metadata
+and annotations returned HTTP 200; raw logs returned 403 and ZIPs 401. The exact
+endpoints and verified commit are in [the hosted evidence](phase9-hosted-ci-validation.md).
+No production code, migrations, tests or workflow configuration changed. This
+uncommitted update does not claim a successful CI run for a future commit.
