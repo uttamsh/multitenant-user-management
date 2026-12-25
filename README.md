@@ -846,7 +846,7 @@ go test -race ./...
 ```
 
 For a documentation-only pass, keep `AUTH_TEST_DATABASE_URL`,
-`PHASE3_TEST_DATABASE_URL` and `RBAC_TEST_DATABASE_URL` unset. Opt-in integration
+`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL` and `PLATFORM_TEST_DATABASE_URL` unset. Opt-in integration
 tests create/drop test schemas and must not run under a no-database-mutation
 instruction. Prior successful integration/live results are historical evidence,
 not Phase 5 reruns. See the validation report for exact flags/results.
@@ -942,7 +942,7 @@ CGO_ENABLED=1 go test -race ./... -count=1
 ```
 
 For integration testing, privately configure `AUTH_TEST_DATABASE_URL`,
-`PHASE3_TEST_DATABASE_URL` and `RBAC_TEST_DATABASE_URL` with approved loopback
+`PHASE3_TEST_DATABASE_URL`, `RBAC_TEST_DATABASE_URL` and `PLATFORM_TEST_DATABASE_URL` with approved loopback
 PostgreSQL URLs. The database role must be able to create/drop private schemas.
 Do not paste credentials into tracked files or terminal output. Each suite applies
 migrations only inside its unique schema, excludes `public` from its search path,
@@ -961,6 +961,19 @@ runs the same gate against an ephemeral PostgreSQL 16 service. See
 [Phase 8.5 validation](docs/phase8-5-validation.md) for measured coverage, executed
 scenarios and remaining gaps.
 
+Phase 10.3 added the mandatory `TestPostgresPlatformFoundation` suite: that stage's
+gate required all six suites, including the original five. Its new migration 004
+is applied only to disposable test schemas during validation; existing tenant APIs
+still require 001–003. See [Phase 10.3 validation](docs/phase10-3-validation.md) for
+scope, operator commands and explicit deployment approval requirements. Platform
+HTTP authentication/onboarding is not implemented in this foundation stage.
+
+Phase 10.4 adds a seventh mandatory suite for platform JWT/session authentication,
+replay, permission policy and shared attempt budgets. The complete application
+still registers only its original 30 operations: platform HTTP components are
+test-composed and unpublished. `PLATFORM_ENABLED=true` currently fails startup
+until the full reviewed bundle is ready. See [Phase 10.4 validation](docs/phase10-4-validation.md).
+
 ## Final submission and CI review
 
 The current evidence and requirement traceability matrix are in
@@ -969,7 +982,7 @@ The current evidence and requirement traceability matrix are in
 approximately 1–2 page design deliverable; [design.md](docs/design.md) retains
 implementation detail. Page count depends on the renderer.
 
-The workflow runs on pushes and pull requests with `contents: read`, independent
+The Phase 9 baseline workflow runs on pushes and pull requests with `contents: read`, independent
 unit and PostgreSQL 16 jobs, mandatory execution of five integration suites,
 race tests and coverage uploads. Phase 9 changes only the action references:
 `checkout@v5`, `setup-go@v6`, and `upload-artifact@v6` use Node 24. Self-hosted
@@ -982,6 +995,8 @@ coverage artifacts and zero job check-run annotations. Raw log/ZIP downloads
 were access-restricted: individual suite output and console-only Node.js warning
 status are not independently verified. See [hosted CI evidence](docs/phase9-hosted-ci-validation.md).
 The CLI-only tenant creation caveat remains in the final submission review.
+The Phase 10.3 six-suite workflow update has not been verified on hosted CI;
+the Phase 9 hosted result above does not cover the new platform suite.
 
 The Dockerfile requires working BuildKit/buildx support. The former local Buildx
 blocker is resolved: the operator completed a fresh build, and its exact loaded

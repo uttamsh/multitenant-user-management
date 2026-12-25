@@ -46,6 +46,13 @@ func Load() (Config, error) {
 	default:
 		return Config{}, fmt.Errorf("APP_ENV must be development, test, staging or production")
 	}
+	platformEnabled, err := strconv.ParseBool(value("PLATFORM_ENABLED", "false"))
+	if err != nil {
+		return Config{}, errors.New("PLATFORM_ENABLED must be a boolean")
+	}
+	if platformEnabled {
+		return Config{}, errors.New("platform HTTP exposure is unavailable until the complete onboarding and epoch-enforcement bundle is reviewed; keep PLATFORM_ENABLED=false")
+	}
 	enabled, err := strconv.ParseBool(value("SWAGGER_ENABLED", strconv.FormatBool(c.AppEnv == "development")))
 	if err != nil {
 		return Config{}, fmt.Errorf("SWAGGER_ENABLED must be a boolean")
