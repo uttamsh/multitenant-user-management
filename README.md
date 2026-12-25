@@ -12,7 +12,9 @@ schema readiness but never alters the database.
 - [Interactive Swagger UI](http://localhost:8080/swagger/index.html): all 30 application operations / 19 paths
 - [Generated Swagger JSON](docs/swagger/swagger.json) and [YAML](docs/swagger/swagger.yaml)
 - [Nine-table Mermaid ER diagram](docs/erd.md)
-- [Architecture and security tradeoffs](docs/design.md)
+- [Concise submission design (approximately 1–2 A4 pages)](docs/submission-design.md)
+- [Detailed architecture and security tradeoffs](docs/design.md)
+- [Final submission review and current validation](docs/final-submission-review.md)
 - [Requirements checklist with evidence](docs/requirements-checklist.md)
 - [Actual Phase 5 validation results](docs/validation.md)
 
@@ -260,8 +262,10 @@ so concurrent reuse has one winner. Expired, revoked, or invalid-account refresh
 tokens are rejected. Store each new refresh token before the next refresh. A
 lost refresh response cannot be retried with the consumed old token; log in again.
 Logout does not revoke already issued access JWTs; they remain valid until expiry.
-Suspension/deletion blocks new logins and refreshes; existing access JWTs also
-remain valid until expiry. There is no refresh-token family replay revocation.
+Suspension/deletion blocks new logins and refreshes. Although existing access
+JWT signatures remain valid until expiry, every protected request checks current
+tenant/user/membership validity in PostgreSQL and denies inactive identities.
+There is no refresh-token family replay revocation.
 
 `auth.Authenticate(tokens)` protects the Phase 3 management routes. It validates
 only the Authorization bearer JWT and installs a typed identity in the request
@@ -368,7 +372,7 @@ live in `internal/access`; strict JSON/error/pagination helpers live in
 `internal/httpapi`.
 
 **Authorization is fail closed.** Every management route requires a valid access
-JWT and a specific permission. Phase 4 now wires a PostgreSQL-backed policy at
+JWT and a specific permission. The application wires a PostgreSQL-backed policy at
 both the HTTP and service layers, then rechecks the same permission inside the
 repository transaction after acquiring the tenant lock. Missing/invalid JWTs
 return 401; active members without the required grant return 403. Tenant IDs,
@@ -483,14 +487,13 @@ above, but Phase 3 access checks reject their inactive database identity.
 
 All successful tenant, user and membership mutations write transactional audit
 records. Audit failures roll back the entire operation. Audits contain action,
-actor, tenant and target IDs, without profile fields, passwords or tokens. No new
-HTTP route is capable of provisioning a tenant or granting permissions.
+actor, tenant and target IDs, without profile fields, passwords or tokens. Tenant provisioning remains CLI-only. Permission and role assignment use the
+protected RBAC endpoints documented below.
 
 ### Curl examples
 
 These requests return **403** for members without matching permissions and work
-for explicitly authorized tenant administrators. Set
-`ACCESS_TOKEN` privately in your shell and avoid shell tracing. These commands do
+for explicitly authorized tenant administrators. Prepare a private bearer header file and avoid shell tracing. These commands do
 not print access or refresh tokens. Replace UUID/timestamp placeholders with
 server-returned values.
 
@@ -850,10 +853,10 @@ not Phase 5 reruns. See the validation report for exact flags/results.
 
 The ignore file excludes secrets, captures, binaries, IDE state and temporary
 reports while keeping submission docs and `.env.example` visible. It cannot
-remove already tracked files or history. This workspace has unusable `.git`
-metadata: staged/committed/history secret review remains unverified. Check
-`git status`, `git diff --cached`, `git ls-files` and secret history in the real
-submission repository before publishing.
+remove already tracked files or history. Git metadata is available in this
+repository; review `git status`, `git diff --cached`, `git ls-files` and history
+before publishing. The final review inspects current changes and tracked sensitive
+filenames; it does not certify that all historical commits are secret-free.
 
 The public development credential/seed account, lack of production rate limiting,
 TLS/ingress, MFA/lockout, JTI logout invalidation, token-family replay defense,
@@ -957,3 +960,42 @@ failures. Coverage and private diagnostic logs are ignored by Git. GitHub Action
 runs the same gate against an ephemeral PostgreSQL 16 service. See
 [Phase 8.5 validation](docs/phase8-5-validation.md) for measured coverage, executed
 scenarios and remaining gaps.
+
+## Final submission and CI review
+
+The current evidence and requirement traceability matrix are in
+[the final submission review](docs/final-submission-review.md). Use the
+[concise submission design](docs/submission-design.md) for the assignment's
+approximately 1–2 page design deliverable; [design.md](docs/design.md) retains
+implementation detail. Page count depends on the renderer.
+
+The workflow runs on pushes and pull requests with `contents: read`, independent
+unit and PostgreSQL 16 jobs, mandatory execution of five integration suites,
+race tests and coverage uploads. Phase 9 changes only the action references:
+`checkout@v5`, `setup-go@v6`, and `upload-artifact@v6` use Node 24. Self-hosted
+runners require version 2.327.1 or newer; this workflow uses GitHub-hosted
+`ubuntu-latest`. Inputs and test commands are preserved. The upgraded workflow
+must execute on GitHub after operator-approved publication before hosted success
+can be claimed. The earlier successful run supplied by the operator describes
+the preceding workflow, not the unpushed update.
+
+The Dockerfile requires working BuildKit/buildx support. The former local Buildx
+blocker is resolved: the operator completed a fresh build, and its exact loaded
+image passed isolated Docker runtime validation with disposable PostgreSQL 16.
+See [fresh Docker validation evidence](docs/phase9-docker-validation.md) for image
+metadata, HTTP results, development-data preservation and resource cleanup.
+
+```sh
+# Build a separate validation tag; this does not recreate running containers.
+docker buildx build --no-cache --load -t multitenant-api:phase9-validation .
+docker image inspect multitenant-api:phase9-validation \
+  --format 'ID={{.Id}} OS={{.Os}} Architecture={{.Architecture}} User={{.Config.User}} Entrypoint={{json .Config.Entrypoint}} Healthcheck={{json .Config.Healthcheck}}'
+docker image ls multitenant-api:phase9-validation
+```
+
+The tested image used UID 65532, read-only API roots and loopback-only temporary
+ports. Swagger returned 200 in development and 404 in production by default.
+The Docker report records both size fields: image inspect reports 14.24 MiB,
+while image ls reports 56.7 MB on this containerd-backed host. The updated hosted
+CI run and documented production operating controls remain separate verification
+requirements. Do not treat a successful build or smoke test as production certification.

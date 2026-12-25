@@ -1,5 +1,13 @@
 # Requirements checklist and evidence
 
+> **Phase 9 update:** The current assignment traceability and submission decision
+> are in [final-submission-review.md](final-submission-review.md). The tables below
+> retain the historical phase review and its execution limits; their Phase 5
+> test/Git-metadata statements are not current validation claims. The original
+> standalone assignment artifact remains unavailable; the exact assignment text
+> supplied in the conversation is the current requirements baseline.
+
+
 ## Scope and status meanings
 
 No original assignment PDF, rubric or separate requirements file was found in the
