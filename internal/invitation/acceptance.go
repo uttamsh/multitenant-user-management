@@ -107,7 +107,7 @@ func (s *Service) accept(ctx context.Context, invitationHash, verificationHash [
 		if _, err = tx.Exec(ctx, `UPDATE tenant_onboarding SET state='active',prepared_role_id=NULL,completed_by_user_id=$2,completed_at=clock_timestamp(),version=version+1,updated_at=clock_timestamp() WHERE tenant_id=$1`, tid, current.ID); err != nil {
 			return err
 		}
-		if _, err = tx.Exec(ctx, `UPDATE tenants SET status='active' WHERE id=$1`, tid); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE tenants SET status='active',updated_at=GREATEST(updated_at+INTERVAL '1 microsecond',clock_timestamp()) WHERE id=$1`, tid); err != nil {
 			return err
 		}
 		var correlation string

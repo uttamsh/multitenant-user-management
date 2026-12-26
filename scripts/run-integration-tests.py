@@ -18,7 +18,8 @@ REQUIRED = {(MODULE + '/internal/auth', 'TestPostgresAuthentication'),
             (MODULE + '/internal/platform/auth', 'TestPostgresPlatformFoundation'),
             (MODULE + '/internal/platform/auth', 'TestPostgresPlatformAuthentication'),
             (MODULE + '/internal/provisioning', 'TestPostgresProvisioning'),
-            (MODULE + '/internal/auth', 'TestPostgresTenantEpoch')}
+            (MODULE + '/internal/auth', 'TestPostgresTenantEpoch'),
+            (MODULE + '/internal/server', 'TestPostgresPlatformOnboarding')}
 
 def main():
     os.umask(0o077)

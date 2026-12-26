@@ -1,16 +1,17 @@
-# Phase 10 remaining implementation — UNTESTED
+# Phase 10 development implementation
 
-This is an implementation guide, not a validation report or deployment approval.
-All changes after Phase 10.6 are **untested**. No tests were added or executed;
-no application build, vet, race, CI, Docker or database validation was performed.
-Swaggo generation and Go source formatting are implementation steps only.
+This guide describes the default-off development bundle. Checkpoint `44cef9f`
+was intentionally committed untested. The subsequent stabilization fixes and test
+evidence are tracked in [stabilization status](phase10-stabilization.md); earlier
+checkpoint warnings are historical, not a production readiness assertion.
 
 ## Stage reconciliation and scope
 
 The operator prioritized tenant epochs as 10.6 (originally 10.8). The remaining
 source work follows 10.7 invitations, 10.8 platform tenant lifecycle/publication
 (originally 10.6), 10.9 platform audit retrieval, and 10.10 composition/Swagger/docs.
-The validation/release portion of 10.10 remains deferred by explicit instruction.
+Local stabilization addresses the test portion of 10.10; deployment and production
+release gates remain separate and unapproved.
 The [approved plan](phase10-implementation-plan.md), [LLD](phase10-lld.md) and
 [decisions](phase10-architecture-decisions.md) retain the security prerequisites.
 
@@ -36,7 +37,8 @@ are refused; resolved paths cannot point back inside the working tree.
 Files are exclusively created with mode 0600 under an opened directory root.
 Neither file possession, manual delivery nor a delivery receipt proves real
 mailbox ownership. There is no public mark-verified or staff acceptance bypass.
-Do not enable the bundle until separate review and validation are completed.
+The bundle stays disabled by default. Enabling it still requires operator review
+of the current stabilization evidence and separate development setup approval.
 
 Defaults: platform access 15m; absolute session lifetime 24h; invitations 24h;
 recipient challenges 15m (bounded by invitation expiry); idempotency 24h;
@@ -151,7 +153,8 @@ again inside the transaction under the existing platform security locks.
 
 Secrets reach the adapter only after successful commit. Delivery/receipt errors
 cannot roll back a committed tenant or turn its 201 into a false provisioning
-failure. No plaintext secret is stored in normal DB/idempotency/audit rows. A lost
+failure. No plaintext secret is stored in normal DB/idempotency/audit rows. Receipt
+persistence errors produce a generic warning without credentials or driver details. A lost
 secret requires explicit reissue; old generations/proofs are revoked. Pending
 receipts older than ten minutes are displayed as `manual_required` without
 mutating history on GET. There is no automatic resend, recoverable plaintext
@@ -168,13 +171,13 @@ models to keep platform/tenant credential DTOs separate. Swagger remains governe
 by the existing development-default exposure configuration.
 
 Production mailbox delivery/verification, MFA/recovery and deployment controls
-remain unresolved release prerequisites, not implemented guarantees. The planned
-Phase 10.10 security/regression/HTTP/schema/race/CI/Docker validation is outstanding.
-No results from earlier phases validate these changes. No dependency, migration,
-test or CI configuration was changed for this implementation. No commits, pushes,
+remain unresolved release prerequisites, not implemented guarantees. The local security/regression/HTTP/schema/race checks are recorded separately;
+hosted CI and Docker validation are not implied. Stabilization adds critical tests
+and extends the existing mandatory runner to ten suites. No dependency, migration
+or CI workflow configuration is changed. No commits, pushes,
 merges, deployment, running-container changes or development DB operations occurred.
 The stable assignment baseline's CLI-only tenant-creation caveat remains historical;
-this untested opt-in API does not retroactively remove that caveat.
+this opt-in development API does not retroactively remove that caveat.
 
 ## Source locations
 

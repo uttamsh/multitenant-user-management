@@ -364,9 +364,10 @@ production secret management, image scanning/signing and resource/load tuning
 remain deployment responsibilities; no production certification is claimed.
 
 
-The feature branch also contains an **untested, default-off** Phase 10 control-plane
+The feature branch also contains a **default-off development** Phase 10 control-plane
 implementation. See [implementation guide](phase10-implementation.md) and the
 [approved platform LLD](phase10-lld.md) for identity separation, invitation proof,
 transaction/idempotency boundaries, conditional routes and production release gates.
-It has not undergone Phase 10.10 validation and does not change the stable baseline
-or confer platform access to tenant business data.
+Local checks are recorded in [stabilization](phase10-stabilization.md); they do not
+change the stable baseline, approve production deployment or confer platform access
+to tenant business data.

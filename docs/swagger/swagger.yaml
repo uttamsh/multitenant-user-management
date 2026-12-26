@@ -517,20 +517,20 @@ info:
   contact: {}
   description: Default tenant/probe documentation covers 30 operations. The separately
     generated controlled-development platform/onboarding extension adds 18 operations
-    only when the complete opt-in bundle is enabled. All new extension changes are
-    untested. Production platform exposure remains refused pending MFA, recovery and
-    verified recipient delivery. Protected operations require Authorize with Bearer
-    <access JWT>. Tenant identity comes only from validated JWT context; client headers,
-    query parameters and request bodies cannot select the authorization tenant. Permissions
-    are evaluated within that tenant; cross-tenant target lookups return 404 after
-    authorization. No standalone public registration exists. The default tenant bundle
-    has no HTTP tenant creation or audit retrieval. Opt-in platform operations manage
-    only tenant metadata/onboarding and platform audits, never tenant business data.
-    Management changes and audits commit together; successful login audits commit
-    atomically with refresh sessions; invalid-credential failure audits remain anonymous
-    and best effort. Body errors use 400, not 413/415. Database failures normally
-    use sanitized 500; readiness uses 503. Router fallbacks use JSON 404/405. Swagger
-    documentation routes are excluded from this inventory.
+    only when the complete opt-in bundle is enabled. Local stabilization does not
+    imply production approval. Production platform exposure remains refused pending
+    MFA, recovery and verified recipient delivery. Protected operations require Authorize
+    with Bearer <access JWT>. Tenant identity comes only from validated JWT context;
+    client headers, query parameters and request bodies cannot select the authorization
+    tenant. Permissions are evaluated within that tenant; cross-tenant target lookups
+    return 404 after authorization. No standalone public registration exists. The
+    default tenant bundle has no HTTP tenant creation or audit retrieval. Opt-in platform
+    operations manage only tenant metadata/onboarding and platform audits, never tenant
+    business data. Management changes and audits commit together; successful login
+    audits commit atomically with refresh sessions; invalid-credential failure audits
+    remain anonymous and best effort. Body errors use 400, not 413/415. Database failures
+    normally use sanitized 500; readiness uses 503. Router fallbacks use JSON 404/405.
+    Swagger documentation routes are excluded from this inventory.
   title: Multi-Tenant User Management API
   version: 1.0.0
 paths:

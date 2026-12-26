@@ -24,6 +24,7 @@ type Identity struct {
 type Credentials struct {
 	Identity
 	PasswordHash string
+	Email        string `json:"-"`
 }
 
 // LoginRequest is the LoginRequest DTO.
@@ -60,8 +61,10 @@ type TokenPair struct {
 // RefreshSession is the internal/operator model.
 // @Description Internal or operator-only RefreshSession; not an additional HTTP endpoint.
 type RefreshSession struct {
-	Hash      string
-	ExpiresAt time.Time
+	// Login-only snapshots; never persisted or exposed in a response.
+	expectedPasswordHash, expectedEmail string
+	Hash                                string
+	ExpiresAt                           time.Time
 }
 
 type Repository interface {

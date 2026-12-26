@@ -78,7 +78,7 @@ func (r *Repository) Update(ctx context.Context, actor platformauth.Identity, id
 		if !v.UpdatedAt.Equal(req.ExpectedUpdatedAt) {
 			return access.ErrConflict
 		}
-		if _, err = tx.Exec(ctx, `UPDATE tenants SET name=$2 WHERE id=$1`, id, req.Name); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE tenants SET name=$2,updated_at=GREATEST(updated_at+INTERVAL '1 microsecond',clock_timestamp()) WHERE id=$1`, id, req.Name); err != nil {
 			return err
 		}
 		if _, err = audit.AppendEventTx(ctx, tx, audit.Event{ActorKind: "platform_user", ActorID: actor.PlatformUserID, Action: "platform.tenant.update", TargetType: "tenant", TargetID: id, TenantID: id, Details: audit.Details{Source: "platform_api"}}); err != nil {
@@ -155,7 +155,7 @@ func (r *Repository) Lifecycle(ctx context.Context, actor platformauth.Identity,
 		}
 		// Migration 006, required at startup, advances epoch/revokes all refresh rows
 		// on actual active->suspended transitions. Reactivation never resets epoch.
-		if _, err = tx.Exec(ctx, `UPDATE tenants SET status=$2 WHERE id=$1`, id, status); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE tenants SET status=$2,updated_at=GREATEST(updated_at+INTERVAL '1 microsecond',clock_timestamp()) WHERE id=$1`, id, status); err != nil {
 			return err
 		}
 		if _, err = audit.AppendEventTx(ctx, tx, audit.Event{ActorKind: "platform_user", ActorID: actor.PlatformUserID, Action: action, TargetType: "tenant", TargetID: id, TenantID: id, Details: audit.Details{Source: "platform_api", ReasonCode: req.ReasonCode}}); err != nil {

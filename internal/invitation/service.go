@@ -3,6 +3,7 @@ package invitation
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -18,6 +19,7 @@ import (
 )
 
 type Service struct {
+	logger   *slog.Logger
 	repo     *Repository
 	verifier *identityproof.Verifier
 	delivery invitationdelivery.Adapter
@@ -31,11 +33,14 @@ func NewService(repo *Repository, adapter invitationdelivery.Adapter, opts Optio
 	if repo == nil || adapter == nil || adapter.Kind() != "development" || !opts.DevelopmentProofs || (opts.Environment != "development" && opts.Environment != "test") || opts.InvitationTTL < time.Minute || opts.InvitationTTL > 7*24*time.Hour || opts.VerificationTTL < time.Minute || opts.VerificationTTL > 15*time.Minute {
 		return nil, ErrUnavailable
 	}
+	if opts.Logger == nil {
+		opts.Logger = slog.Default()
+	}
 	verifier, err := identityproof.NewVerifier(repo.db)
 	if err != nil {
 		return nil, err
 	}
-	return &Service{repo: repo, verifier: verifier, delivery: adapter, options: opts, policy: policy.NewPolicy(repo.db)}, nil
+	return &Service{logger: opts.Logger, repo: repo, verifier: verifier, delivery: adapter, options: opts, policy: policy.NewPolicy(repo.db)}, nil
 }
 func (s *Service) Ready() bool {
 	return s != nil && s.delivery != nil && s.options.DevelopmentProofs && (s.options.Environment == "development" || s.options.Environment == "test")

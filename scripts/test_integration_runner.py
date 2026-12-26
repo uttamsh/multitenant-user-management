@@ -76,5 +76,12 @@ class IntegrationGateTests(unittest.TestCase):
         self.assertEqual(self.invoke(missing), (1, True))
         self.assertEqual(self.invoke(self.passed() + [{'Package': suite[0], 'Test': suite[1] + '/epoch', 'Action': 'skip'}]), (1, True))
 
+    def test_platform_onboarding_is_mandatory(self):
+        suite = (runner.MODULE + '/internal/server', 'TestPostgresPlatformOnboarding')
+        self.assertIn(suite, runner.REQUIRED)
+        missing = [event for event in self.passed() if (event['Package'], event['Test']) != suite]
+        self.assertEqual(self.invoke(missing), (1, True))
+        self.assertEqual(self.invoke(self.passed() + [{'Package': suite[0], 'Test': suite[1] + '/recipient proof', 'Action': 'skip'}]), (1, True))
+
 if __name__ == '__main__':
     unittest.main()

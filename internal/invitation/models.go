@@ -3,12 +3,14 @@ package invitation
 
 import (
 	platformauth "github.com/uttam/multitenant-user-management/internal/platform/auth"
+	"log/slog"
 	"time"
 )
 
 var ErrUnavailable = platformauth.ErrUnavailable
 
 type Options struct {
+	Logger                         *slog.Logger `json:"-"`
 	Environment                    string
 	DevelopmentProofs              bool
 	InvitationTTL, VerificationTTL time.Duration

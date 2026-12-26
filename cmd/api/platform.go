@@ -14,9 +14,10 @@ import (
 	platformtenant "github.com/uttam/multitenant-user-management/internal/platform/tenant"
 	"github.com/uttam/multitenant-user-management/internal/provisioning"
 	"github.com/uttam/multitenant-user-management/internal/server"
+	"log/slog"
 )
 
-func platformBundle(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) (server.Registrar, func(), error) {
+func platformBundle(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (server.Registrar, func(), error) {
 	opts, err := config.LoadPlatformBundle(cfg)
 	if err != nil {
 		return nil, nil, err
@@ -28,7 +29,7 @@ func platformBundle(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) 
 	if err != nil {
 		return nil, nil, err
 	}
-	codec, err := platformauth.NewTokens(platformauth.TokenConfig{Secret: opts.Auth.Secret, Issuer: opts.Auth.Issuer, Audience: opts.Auth.Audience, TenantSecret: cfg.JWTSecret, TenantIssuer: cfg.JWTIssuer, AccessTTL: opts.Auth.AccessTTL, SessionTTL: opts.Auth.SessionTTL})
+	codec, err := platformauth.NewTokens(platformauth.TokenConfig{Secret: opts.Auth.Secret, Issuer: opts.Auth.Issuer, Audience: opts.Auth.Audience, TenantSecret: cfg.JWTSecret, TenantIssuer: cfg.JWTIssuer, TenantAudience: cfg.JWTAudience, AccessTTL: opts.Auth.AccessTTL, SessionTTL: opts.Auth.SessionTTL})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -50,7 +51,7 @@ func platformBundle(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) 
 		return nil, nil, err
 	}
 	closeAdapter := func() { _ = adapter.Close() }
-	invites, err := invitation.NewService(invitation.NewRepository(pool), adapter, invitation.Options{Environment: cfg.AppEnv, DevelopmentProofs: opts.DevelopmentProofs, InvitationTTL: opts.InvitationTTL, VerificationTTL: opts.VerificationTTL})
+	invites, err := invitation.NewService(invitation.NewRepository(pool), adapter, invitation.Options{Logger: logger, Environment: cfg.AppEnv, DevelopmentProofs: opts.DevelopmentProofs, InvitationTTL: opts.InvitationTTL, VerificationTTL: opts.VerificationTTL})
 	if err != nil {
 		closeAdapter()
 		return nil, nil, err

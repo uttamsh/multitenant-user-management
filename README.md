@@ -10,10 +10,11 @@ the assignment baseline, not sufficient for starting this branch's new binary.
 Do not restart existing development containers or apply additional migrations
 without approval. See [epoch validation and cutover](docs/phase10-6-validation.md).
 
-The remaining Phase 10 implementation is **untested** and disabled by default.
+The Phase 10 platform/onboarding bundle remains disabled by default.
+See [current local stabilization evidence](docs/phase10-stabilization.md).
 See [platform/onboarding implementation and API guide](docs/phase10-implementation.md).
 It adds a conditional controlled-development API bundle; production remains refused.
-Earlier validation reports describe earlier code, not these new changes.
+Earlier validation reports describe their own checkpoints; they do not approve deployment.
 
 ## Submission documentation and prerequisites
 
@@ -1052,9 +1053,9 @@ is verified for the published Phase 9 commit; detailed log access and documented
 production operating controls remain separate limitations. A successful build,
 smoke test or hosted run does not certify production security.
 
-## Untested platform/onboarding implementation
+## Development platform/onboarding implementation
 
-The new bundle includes platform login/refresh/logout/me, tenant provisioning and
+The default-off bundle includes platform login/refresh/logout/me, tenant provisioning and
 lifecycle metadata APIs, single-use administrator invitations and platform audit
 retrieval. Tenant/platform identities and tokens remain separate. It never grants
 staff automatic tenant data access or exposes standalone public registration.
@@ -1070,8 +1071,9 @@ permissions, request fields, private-file curl patterns and delivery/reissue sem
 Swagger source generation uses `sh scripts/generate-swagger.sh`; its separate
 baseline and platform artifacts preserve default documentation for 30 operations.
 The enabled development bundle adds its 18 operations and separate PlatformBearer
-Authorize entry in the same UI. No tests or application/Docker validation have been
-run for these new changes. New migrations were neither created nor applied.
+Authorize entry in the same UI. Local checks and their limits are documented in the
+[stabilization report](docs/phase10-stabilization.md); hosted CI, Docker and deployment
+validation are not implied. No migration is added or applied by stabilization.
 
 The stable v1.0.0 assignment baseline's CLI-only tenant provisioning caveat remains;
-conditional untested feature-branch HTTP code is not evidence of production readiness.
+conditional development HTTP code is not evidence of production readiness.

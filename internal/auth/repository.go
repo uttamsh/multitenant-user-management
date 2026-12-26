@@ -19,8 +19,8 @@ const activeWhere = ` u.deleted_at IS NULL AND t.status = 'active' AND tu.status
 
 func (r *PostgresRepository) FindCredentials(ctx context.Context, email, tenantCode string) (Credentials, error) {
 	var c Credentials
-	err := r.pool.QueryRow(ctx, `SELECT u.id::text, t.id::text, u.password_hash,t.authentication_epoch FROM tenant_users tu`+activeJoin+
-		`WHERE LOWER(u.email) = LOWER($1) AND t.code = $2 AND `+activeWhere, email, tenantCode).Scan(&c.UserID, &c.TenantID, &c.PasswordHash, &c.AuthEpoch)
+	err := r.pool.QueryRow(ctx, `SELECT u.id::text, t.id::text, u.password_hash,t.authentication_epoch,u.email FROM tenant_users tu`+activeJoin+
+		`WHERE LOWER(u.email) = LOWER($1) AND t.code = $2 AND `+activeWhere, email, tenantCode).Scan(&c.UserID, &c.TenantID, &c.PasswordHash, &c.AuthEpoch, &c.Email)
 	return c, repositoryError(err)
 }
 
@@ -34,6 +34,15 @@ func (r *PostgresRepository) CreateSession(ctx context.Context, id Identity, ses
 	defer rollback(tx)
 	if err := lockTenantIdentity(ctx, tx, id); err != nil {
 		return err
+	}
+	if session.expectedPasswordHash != "" || session.expectedEmail != "" {
+		var hash, email string
+		if err := tx.QueryRow(ctx, `SELECT password_hash,email FROM users WHERE id=$1`, id.UserID).Scan(&hash, &email); err != nil {
+			return repositoryError(err)
+		}
+		if (session.expectedPasswordHash != "" && hash != session.expectedPasswordHash) || (session.expectedEmail != "" && email != session.expectedEmail) {
+			return ErrUnauthorized
+		}
 	}
 	if err := insertSession(ctx, tx, id, session); err != nil {
 		return err

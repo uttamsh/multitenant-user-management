@@ -75,13 +75,16 @@ func (s *Service) queueTx(ctx context.Context, tx pgx.Tx, id, verificationID, em
 		// Keep this independently bounded even when the delivery deadline expired.
 		record, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer cancel()
-		_ = s.repo.transaction(record, func(tx pgx.Tx) error {
-			tag, err := tx.Exec(record, `UPDATE invitation_delivery_attempts SET state=$2,finished_at=clock_timestamp(),error_code=CASE WHEN $2='sent' THEN NULL ELSE 'delivery_unconfirmed' END WHERE id=$1 AND state='pending'`, attemptID, state)
+		recordErr := s.repo.transaction(record, func(tx pgx.Tx) error {
+			tag, err := tx.Exec(record, `UPDATE invitation_delivery_attempts SET state=$2::varchar,finished_at=clock_timestamp(),error_code=CASE WHEN $2::varchar='sent' THEN NULL ELSE 'delivery_unconfirmed' END WHERE id=$1 AND state='pending'`, attemptID, state)
 			if err != nil || tag.RowsAffected() != 1 {
 				return err
 			}
 			_, err = audit.AppendEventTx(record, tx, audit.Event{ActorKind: "system", Action: "platform.invitation.delivery", TargetType: "invitation", TargetID: id, TenantID: tenantID, Details: audit.Details{Source: "development_delivery", DeliveryState: state}})
 			return err
 		})
+		if recordErr != nil {
+			s.logger.WarnContext(record, "invitation delivery receipt persistence failed", "action", "invitation.delivery.record")
+		}
 	}, nil
 }

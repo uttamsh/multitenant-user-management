@@ -49,6 +49,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (TokenPair, error
 	if err != nil {
 		return TokenPair{}, err
 	}
+	session.expectedPasswordHash, session.expectedEmail = credentials.PasswordHash, credentials.Email
 	if err = s.repo.CreateSession(ctx, credentials.Identity, session); err != nil {
 		if errors.Is(err, ErrUnauthorized) {
 			s.auditFailure(ctx)

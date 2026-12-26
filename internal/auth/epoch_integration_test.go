@@ -270,6 +270,7 @@ func TestPostgresTenantEpoch(t *testing.T) {
 			t.Fatal("rotation lost epoch")
 		}
 	})
+	t.Run("login binds verified credential snapshots", func(t *testing.T) { testTenantLoginSnapshot(t, ctx, pool, schema, service, alpha, uid) })
 	t.Run("tenant-first login refresh locks and concurrent suspension", func(t *testing.T) {
 		for _, operation := range []string{"login", "refresh"} {
 			t.Run(operation, func(t *testing.T) {

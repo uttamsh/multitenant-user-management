@@ -150,3 +150,14 @@ func TestPlatformExposureAndPrivateContext(t *testing.T) {
 type validIdentity struct{}
 
 func (validIdentity) ValidateIdentity(context.Context, Identity) error { return nil }
+
+func TestConfiguredTenantAudienceSeparation(t *testing.T) {
+	c := TokenConfig{Secret: strings.Repeat("p", 48), TenantSecret: strings.Repeat("t", 48), Issuer: "platform", TenantIssuer: "tenant", Audience: "tenant-api", TenantAudience: "tenant-custom", AccessTTL: time.Minute, SessionTTL: time.Hour}
+	if _, err := NewTokens(c); err != nil {
+		t.Fatal("distinct configured audiences rejected")
+	}
+	c.Audience = c.TenantAudience
+	if _, err := NewTokens(c); err == nil {
+		t.Fatal("identical configured audiences accepted")
+	}
+}

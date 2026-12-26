@@ -383,7 +383,7 @@ The four new docs and pre-existing 10.1 analysis remain untracked; no commit/pus
 was performed. No Mermaid renderer, future SQL execution or runtime tests were
 used to claim architectural correctness.
 
-## Latest implementation-only instruction: remaining stages
+## Implementation-only checkpoint 44cef9f (historical)
 
 10.7 invitation capabilities/development delivery and shared provisioning integration,
 10.8 platform auth/lifecycle route composition, and 10.9 audit retrieval are now
@@ -400,3 +400,15 @@ explicitly simulated; no real mailbox provider, MFA or secure recovery is claime
 No migration, development data/container, test, dependency, commit or CI change was
 made by this implementation. A separate future review/validation is required before
 enabling the bundle. Existing CLI provisioning and v1.0.0 are preserved.
+
+## Stabilization from checkpoint 44cef9f
+
+The operator subsequently authorized build/vet/unit/PostgreSQL/race validation and
+critical regression tests. The new mandatory `TestPostgresPlatformOnboarding`
+suite covers actual guarded HTTP flows and isolated-schema lifecycle transactions;
+the shared runner now requires ten suites and rejects missing/skipped children.
+See [current stabilization evidence](phase10-stabilization.md) for actual outcomes.
+Production provider/recipient verification, MFA/recovery, hosted CI, container
+validation and deployment approval remain separate gates. Default flags stay off.
+No existing migration or development data/container is changed, and no commit is
+authorized by this stabilization instruction.

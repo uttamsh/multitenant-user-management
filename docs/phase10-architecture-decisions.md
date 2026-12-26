@@ -113,7 +113,7 @@ authorized by implementation. Database owners can disable protections; runtime
 privilege separation and controlled migration ownership remain prerequisites.
 See [validation/cutover](phase10-6-validation.md) for actual test evidence and limits.
 
-## Remaining-stage implementation reconciliation (untested)
+## Remaining-stage implementation reconciliation (checkpoint 44cef9f; historical)
 
 Stage order is now 10.7 invitation lifecycle, 10.8 tenant lifecycle HTTP composition
 (originally 10.6), 10.9 audit retrieval, 10.10 documentation/wiring with validation
@@ -132,3 +132,16 @@ is preserved. All new code remains untested; conditional wiring is not authoriza
 to enable production or skip recipient assurance, MFA/recovery, epoch cutover or
 release validation. The only implemented delivery/proof adapter is controlled
 private-file development simulation; it cannot claim real mailbox ownership.
+
+## Stabilization decisions
+
+Preserve application-owned optimistic timestamps: platform name/status writes and
+recipient activation use the same strictly increasing microsecond expression as
+the existing tenant repository, rather than assuming a nonexistent SQL trigger.
+Bind tenant login session creation to verified password/email snapshots while
+holding identity locks. Compare platform audience against the configured tenant
+audience, preserving separate context/key/issuer checks. Delivery receipt updates
+use explicit SQL parameter types; post-commit receipt/audit failures leave pending
+metadata for reconciliation and emit a generic secret-free warning. No new schema
+or dependency is required. Actual local evidence and remaining production gates
+are in [stabilization status](phase10-stabilization.md).

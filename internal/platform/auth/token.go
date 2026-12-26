@@ -13,6 +13,7 @@ import (
 type TokenConfig struct {
 	Secret, Issuer, Audience   string
 	TenantSecret, TenantIssuer string
+	TenantAudience             string
 	AccessTTL, SessionTTL      time.Duration
 }
 type Tokens struct{ config TokenConfig }
@@ -32,7 +33,10 @@ func (c Claims) Validate() error {
 	return nil
 }
 func NewTokens(c TokenConfig) (*Tokens, error) {
-	if len(strings.TrimSpace(c.Secret)) < 32 || strings.Contains(strings.ToUpper(c.Secret), "REPLACE") || len(c.TenantSecret) < 32 || c.Secret == c.TenantSecret || strings.TrimSpace(c.Issuer) == "" || c.Issuer == c.TenantIssuer || strings.TrimSpace(c.TenantIssuer) == "" || strings.TrimSpace(c.Audience) == "" || c.Audience == "tenant-api" || c.AccessTTL < time.Second || c.AccessTTL > time.Hour || c.SessionTTL <= c.AccessTTL || c.SessionTTL > 24*time.Hour {
+	if c.TenantAudience == "" {
+		c.TenantAudience = "tenant-api"
+	}
+	if len(strings.TrimSpace(c.Secret)) < 32 || strings.Contains(strings.ToUpper(c.Secret), "REPLACE") || len(c.TenantSecret) < 32 || c.Secret == c.TenantSecret || strings.TrimSpace(c.Issuer) == "" || c.Issuer == c.TenantIssuer || strings.TrimSpace(c.TenantIssuer) == "" || strings.TrimSpace(c.Audience) == "" || c.Audience == c.TenantAudience || c.AccessTTL < time.Second || c.AccessTTL > time.Hour || c.SessionTTL <= c.AccessTTL || c.SessionTTL > 24*time.Hour {
 		return nil, ErrInvalid
 	}
 	return &Tokens{c}, nil
