@@ -27,6 +27,7 @@ import (
 // This test operates only in a unique schema it creates, and removes that schema
 // on cleanup. Public application tables and records are never modified.
 func TestPostgresAuthentication(t *testing.T) {
+	testIdentity := testIdentity // This schema's epoch advances during suspension tests.
 	gin.SetMode(gin.TestMode)
 	dsn := os.Getenv("AUTH_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -67,12 +68,18 @@ func TestPostgresAuthentication(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	migration, err := os.ReadFile(filepath.Join("..", "..", "migrations", "001_init.sql"))
+	files, err := filepath.Glob(filepath.Join("..", "..", "migrations", "*.sql"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, string(migration)); err != nil {
-		t.Fatal(err)
+	for _, file := range files {
+		migration, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, string(migration)); err != nil {
+			t.Fatal("isolated auth migration failed")
+		}
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte("integration-only-password"), bcrypt.MinCost)
 	if err != nil {
@@ -131,7 +138,7 @@ func TestPostgresAuthentication(t *testing.T) {
 	})
 	t.Run("rollback retains old token", func(t *testing.T) {
 		old := newSession(t)
-		_, err := pool.Exec(ctx, `INSERT INTO refresh_tokens (tenant_id,user_id,token_hash,expires_at) VALUES ($1,$2,'duplicate',$3)`, testIdentity.TenantID, testIdentity.UserID, time.Now().Add(time.Hour))
+		_, err := pool.Exec(ctx, `INSERT INTO refresh_tokens (tenant_id,user_id,token_hash,expires_at,authentication_epoch) VALUES ($1,$2,'duplicate',$3,1)`, testIdentity.TenantID, testIdentity.UserID, time.Now().Add(time.Hour))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -188,6 +195,9 @@ func TestPostgresAuthentication(t *testing.T) {
 				if _, err := pool.Exec(ctx, tc.enable); err != nil {
 					t.Error(err)
 				}
+				if err := pool.QueryRow(ctx, `SELECT authentication_epoch FROM tenants WHERE id=$1`, testIdentity.TenantID).Scan(&testIdentity.AuthEpoch); err != nil {
+					t.Error("could not refresh isolated fixture epoch")
+				}
 			}()
 			if _, err := repo.FindCredentials(ctx, "mixedcase@example.test", "auth-test"); !errors.Is(err, ErrUnauthorized) {
 				t.Fatal("inactive account accepted login")
@@ -204,7 +214,7 @@ func TestPostgresAuthentication(t *testing.T) {
 		})
 	}
 	t.Run("login audit transaction completeness", func(t *testing.T) {
-		testLoginAuditTransaction(t, ctx, pool, repo, tokens)
+		testLoginAuditTransaction(t, ctx, pool, repo, tokens, testIdentity)
 	})
 	t.Run("HTTP login refresh logout with PostgreSQL", func(t *testing.T) {
 		var beforeCount, count int

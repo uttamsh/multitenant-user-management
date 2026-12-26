@@ -1,9 +1,15 @@
 # Phase 10.2 — Implementation and validation plan
 
-**Plan only. Stop for approval before Phase 10.3.** No migration, code, dependency,
-database, container, commit or deployment action is authorized by this document.
+**Original Phase 10.2 plan with subsequent approved implementation notes.**
+This document alone does not authorize migration execution or deployment.
 See the [HLD](phase10-hld.md), [LLD](phase10-lld.md) and
 [decision register](phase10-architecture-decisions.md).
+
+**Approved ordering update:** following the local Phase 10.5 checkpoint, the
+operator requested authentication epoch enforcement next as **Phase 10.6**
+(originally 10.8 below). Tenant lifecycle APIs, originally numbered 10.6, remain
+deferred until invitation and epoch gates pass. This update does not authorize
+development migration execution, route publication or further commits.
 
 ## Starting evidence and compatibility gates
 
@@ -27,16 +33,16 @@ flowchart LR
   A[10.3 DB and identity] --> B[10.4 platform auth and policy]
   B --> C[10.5 shared provisioning]
   C --> D[10.7 invitations]
-  A --> E[10.8 epoch enforcement]
-  D --> F[10.6 tenant lifecycle APIs]
+  A --> E[10.6 epoch enforcement, formerly 10.8]
+  D --> F[10.8 tenant lifecycle implementation, originally 10.6]
   E --> F
   B --> G[10.9 platform audit retrieval]
   F --> H[10.10 full validation]
   G --> H
 ```
 
-Stage numbering follows the requested names, not execution order. Implement 10.8
-before exposing 10.6 suspension/reactivation. Internal services/tests may land with
+Implement epoch enforcement before exposing platform suspension/reactivation.
+Internal services/tests may land with
 features disabled; do not publish an incomplete platform API. Keep both platform
 and onboarding flags off until complete private-development route bundles pass
 their dependency tests. No temporary unauthenticated routes or permissive policy.
@@ -169,12 +175,13 @@ remains unconditionally unavailable; tests alone invoke private pending preparat
 through a hash-only invitation fixture. No production invitation factory, delivery,
 acceptance, recipient proof or new route is present. Verification/delivery tables
 are schema foundations, not implemented lifecycle workflows. Real platform
-publication still depends on 10.7/10.8 and explicit security/exposure review.
+publication still depends on invitations/epoch enforcement and explicit security/exposure review.
 The runner requires eight suites; all five DB URL variables must be set for its
 PostgreSQL gate. The Phase 10.1–10.4 checkpoint is local commit
-`e52b6c5a0c4fc0efc6bc9f570ec095cfd6b2ca4e`; Phase 10.5 is not approved for commit.
+`e52b6c5a0c4fc0efc6bc9f570ec095cfd6b2ca4e`. Phase 10.5 and AGENTS.md were approved
+and checkpointed locally as `3b3faeb6ffd4a3896db310ee8f834d2bc1c4f68b`.
 
-## 10.7 — Invitation lifecycle (implemented before publishing 10.6)
+## 10.7 — Invitation lifecycle (before publishing tenant lifecycle APIs)
 
 **Proposed files:** `internal/invitation/{models,handler,service,repository}.go`,
 `internal/identityproof/{credentials,verification}.go`,
@@ -207,14 +214,14 @@ gate and is not required to pretend a development smoke test verifies a mailbox.
 invites in testing, retain real state/history. Never unconsume proofs or undo
 accepted memberships automatically. Lost delivery is handled by explicit reissue.
 
-## 10.8 — Authentication epoch enforcement (prerequisite for 10.6 exposure)
+## 10.6 — Authentication epoch enforcement (originally 10.8)
 
-**Proposed files:** `migrations/006_tenant_authentication_epoch.sql`,
-`internal/tenantauth/{epoch,session}.go` with tests. Modify
+**Implemented files:** `migrations/006_tenant_authentication_epoch.sql`,
+`internal/auth/epoch.go` and `epoch_integration_test.go`. Modify
 `internal/auth/{models,token,repository,service,middleware}.go`,
 `internal/rbac/{policy,permission_source}.go`, `internal/access/access.go`,
 tenant status Tx helper, schema guards/startup/config and focused existing tests.
-These production changes are deferred until implementation approval. No DTO/URL
+See [Phase 10.6 validation](phase10-6-validation.md). No DTO/URL
 changes beyond required JWT/session semantics; current logout behavior otherwise
 remains tenant-specific, not a new global family feature.
 
@@ -252,7 +259,7 @@ disabled. After cutover, never deploy the old validator or reset epoch/revocatio
 Roll forward or use an epoch-aware compatible binary. Emergency key/session
 invalidation, if required, needs explicit operator approval; no dropping history.
 
-## 10.6 — Tenant lifecycle APIs (published after 10.7 and 10.8 gates)
+## 10.8 — Tenant lifecycle APIs (originally 10.6; after invitation/epoch gates)
 
 **Proposed files:** `internal/platform/tenant/{models,handler,service,repository}.go`
 and unit/integration/HTTP tests, platform registrar in `internal/server`, wiring
@@ -375,3 +382,21 @@ no tracked/staged production, migration, dependency, test or config changes.
 The four new docs and pre-existing 10.1 analysis remain untracked; no commit/push
 was performed. No Mermaid renderer, future SQL execution or runtime tests were
 used to claim architectural correctness.
+
+## Latest implementation-only instruction: remaining stages
+
+10.7 invitation capabilities/development delivery and shared provisioning integration,
+10.8 platform auth/lifecycle route composition, and 10.9 audit retrieval are now
+implemented as an opt-in development/test bundle. 10.10 Swagger/configuration/docs
+composition is implemented; **all new changes are untested**. The operator explicitly
+excluded new tests, test execution, build/vet/race/CI/Docker validation and validation
+reports in this pass. Therefore the validation/release portion of 10.10 remains
+pending; previous phase evidence does not establish results for this source tree.
+
+See [implementation guide](phase10-implementation.md) for actual contracts and
+limitations. Default routes remain the baseline thirty. Platform/onboarding flags
+must be enabled together; staging/production are refused. Development proof is
+explicitly simulated; no real mailbox provider, MFA or secure recovery is claimed.
+No migration, development data/container, test, dependency, commit or CI change was
+made by this implementation. A separate future review/validation is required before
+enabling the bundle. Existing CLI provisioning and v1.0.0 are preserved.

@@ -1,5 +1,5 @@
 // Package access defines the platform catalog, separate from tenant RBAC.
-// It does not yet authorize HTTP requests.
+// HTTP checks use these explicit grants, never a role-name or owner bypass.
 package access
 
 type Permission struct {

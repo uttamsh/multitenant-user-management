@@ -35,7 +35,7 @@ func TestPostgresPermissionCache(t *testing.T) {
 	}
 	fixture := func(t *testing.T, code string) (auth.Identity, string) {
 		t.Helper()
-		var id auth.Identity
+		id := auth.Identity{AuthEpoch: 1}
 		if err := pool.QueryRow(ctx, `INSERT INTO tenants(name,code) VALUES($1,$1) RETURNING id::text`, code).Scan(&id.TenantID); err != nil {
 			t.Fatal(err)
 		}
@@ -73,8 +73,8 @@ func TestPostgresPermissionCache(t *testing.T) {
 		// Identical user UUID in another tenant must not inherit the first tenant's rights.
 		_, err = us.AddMembership(ctx, other, user.MembershipRequest{UserID: member.ID})
 		must(t, err)
-		identity := auth.Identity{TenantID: admin.TenantID, UserID: member.ID}
-		secondIdentity := auth.Identity{TenantID: other.TenantID, UserID: member.ID}
+		identity := auth.Identity{TenantID: admin.TenantID, UserID: member.ID, AuthEpoch: 1}
+		secondIdentity := auth.Identity{TenantID: other.TenantID, UserID: member.ID, AuthEpoch: 1}
 		tokens, err := auth.NewTokens(strings.Repeat("cache-test-key", 4), "cache-integration", time.Minute, time.Hour)
 		must(t, err)
 		pair, _, err := tokens.Issue(identity)

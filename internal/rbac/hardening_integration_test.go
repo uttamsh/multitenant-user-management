@@ -46,7 +46,7 @@ func TestPostgresHardening(t *testing.T) {
 	}
 	exec(`INSERT INTO role_permissions(tenant_id,role_id,permission_id) VALUES($1,$2,$3),($1,$2,$4),($1,$5,$6)`, a, ra, read, update, priv, del)
 	exec(`INSERT INTO user_roles(tenant_id,user_id,role_id) VALUES($1,$2,$3),($1,$4,$5)`, a, u, ra, v, priv)
-	actor := auth.Identity{TenantID: a, UserID: u}
+	actor := auth.Identity{TenantID: a, UserID: u, AuthEpoch: 1}
 	policy := rbac.NewPolicy(pool)
 	t.Run("revocation suppresses callback", func(t *testing.T) {
 		if err := policy.Check(ctx, actor, "user.read"); err != nil {
@@ -117,7 +117,7 @@ func TestPostgresHardening(t *testing.T) {
 			{`INSERT INTO role_permissions(tenant_id,role_id,permission_id) VALUES($1,$2,$3)`, []any{a, rb, read}},
 			{`INSERT INTO user_roles(tenant_id,user_id,role_id) VALUES($1,$2,$3)`, []any{a, u, rb}},
 			{`INSERT INTO user_roles(tenant_id,user_id,role_id) VALUES($1,$2,$3)`, []any{b, u, rb}},
-			{`INSERT INTO refresh_tokens(tenant_id,user_id,token_hash,expires_at) VALUES($1,$2,'bad-binding',clock_timestamp()+interval '1 hour')`, []any{b, u}},
+			{`INSERT INTO refresh_tokens(tenant_id,user_id,token_hash,expires_at,authentication_epoch) VALUES($1,$2,'bad-binding',clock_timestamp()+interval '1 hour',1)`, []any{b, u}},
 		} {
 			_, err := pool.Exec(ctx, tc.sql, tc.args...)
 			var pg *pgconn.PgError

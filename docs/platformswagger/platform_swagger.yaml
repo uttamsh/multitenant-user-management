@@ -1,0 +1,1279 @@
+basePath: /
+definitions:
+  auditapi.Event:
+    properties:
+      action:
+        type: string
+      actor_kind:
+        type: string
+      actor_platform_user_id:
+        type: string
+      actor_user_id:
+        type: string
+      correlation_id:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+      operator_ref:
+        type: string
+      target_id:
+        type: string
+      target_tenant_id:
+        type: string
+      target_type:
+        type: string
+    type: object
+  auditapi.Page:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/auditapi.Event'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  auth.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  auth.MeResponse:
+    properties:
+      display_name:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      permissions:
+        items:
+          type: string
+        type: array
+    type: object
+  auth.RefreshRequest:
+    properties:
+      refresh_token:
+        type: string
+    type: object
+  auth.TokenPair:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      refresh_token:
+        type: string
+      token_type:
+        type: string
+    type: object
+  httpapi.ErrorResponse:
+    description: Sanitized application error; raw driver/panic/credential details
+      are omitted.
+    properties:
+      error:
+        $ref: '#/definitions/middleware.ErrorDetail'
+    required:
+    - error
+    type: object
+  invitation.AcceptExisting:
+    properties:
+      invitation_token:
+        type: string
+      password:
+        type: string
+      verification_token:
+        type: string
+    type: object
+  invitation.AcceptNew:
+    properties:
+      full_name:
+        type: string
+      invitation_token:
+        type: string
+      password:
+        type: string
+      verification_token:
+        type: string
+    type: object
+  invitation.Accepted:
+    properties:
+      status:
+        type: string
+    type: object
+  invitation.InspectResult:
+    properties:
+      expires_at:
+        type: string
+      recipient_hint:
+        type: string
+      tenant_code:
+        type: string
+      tenant_name:
+        type: string
+    type: object
+  invitation.Metadata:
+    properties:
+      delivery_state:
+        type: string
+      expires_at:
+        type: string
+      generation:
+        type: integer
+      id:
+        type: string
+      purpose:
+        type: string
+      recipient_hint:
+        type: string
+      status:
+        type: string
+      tenant_id:
+        type: string
+      version:
+        type: integer
+    type: object
+  invitation.Page:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/invitation.Metadata'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  invitation.ReissueRequest:
+    properties:
+      expected_version:
+        type: integer
+    type: object
+  invitation.RevokeRequest:
+    properties:
+      expected_version:
+        type: integer
+      reason_code:
+        type: string
+    type: object
+  invitation.TokenRequest:
+    properties:
+      invitation_token:
+        type: string
+    type: object
+  middleware.ErrorDetail:
+    description: Stable code and a human-readable message; authorization precedes
+      target lookup.
+    properties:
+      code:
+        example: invalid_request
+        type: string
+      message:
+        example: Invalid request
+        type: string
+    required:
+    - code
+    - message
+    type: object
+  platformtenant.CreateRequest:
+    properties:
+      code:
+        type: string
+      initial_admin_email:
+        type: string
+      name:
+        type: string
+    type: object
+  platformtenant.LifecycleRequest:
+    properties:
+      expected_updated_at:
+        example: "2026-01-02T03:04:05.123456Z"
+        type: string
+      reason_code:
+        enum:
+        - administrative
+        - security
+        - contract
+        type: string
+    type: object
+  platformtenant.Metadata:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      onboarding_state:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  platformtenant.Page:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/platformtenant.Metadata'
+        type: array
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  platformtenant.ProvisionResult:
+    properties:
+      delivery_state:
+        type: string
+      invitation_id:
+        type: string
+      onboarding_state:
+        type: string
+      role_id:
+        type: string
+      tenant:
+        $ref: '#/definitions/provisioning.Tenant'
+    type: object
+  platformtenant.UpdateRequest:
+    properties:
+      expected_updated_at:
+        example: "2026-01-02T03:04:05.123456Z"
+        type: string
+      name:
+        type: string
+    type: object
+  provisioning.Tenant:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Untested, default-off implementation extension. Staging/production
+    are refused. Separate platform identities, keys, issuer, audience and live sessions.
+    No automatic tenant business-data access. Recipient proof through private files
+    is development simulation, never verified mailbox ownership. Production mail verification,
+    MFA/recovery and release validation remain prerequisites. Capability credentials
+    belong only in POST bodies; no public standalone registration. DTOs reject unknown
+    fields and preserve baseline JSON errors. All routes additionally require controlled
+    socket-peer network exposure. Incomplete onboarding is not an active tenant.
+  title: Controlled Development Platform and Onboarding API
+  version: 1.0.0-development
+paths:
+  /api/platform/v1/audit-logs:
+    get:
+      description: Requires platform_audit:read. Control-plane audit only, no tenant
+        business audit access. IDs are decimal strings; metadata is allowlisted. UTC
+        from-inclusive/to-exclusive range, maximum 31 days, default latest seven days.
+        Stable newest-first pages; no mutation/deletion/export operation.
+      operationId: platformListAuditEvents
+      parameters:
+      - default: 1
+        description: Page, 1-1000000
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size, 1-100
+        in: query
+        name: page_size
+        type: integer
+      - description: Target tenant UUID filter, never tenant authorization context
+        in: query
+        name: tenant_id
+        type: string
+      - description: Authenticated platform actor UUID filter
+        in: query
+        name: actor_platform_user_id
+        type: string
+      - description: Exact supported platform audit action
+        in: query
+        name: action
+        type: string
+      - description: Inclusive RFC3339 timestamp
+        in: query
+        name: from
+        type: string
+      - description: Exclusive RFC3339 timestamp
+        in: query
+        name: to
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auditapi.Page'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Retrieve platform audit events
+      tags:
+      - Platform audit
+      x-required-permission: platform_audit:read
+  /api/platform/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Opt-in controlled development only; independent platform identities/keys/issuer/audience
+        and live session authority. No tenant token or tenant selector. Shared DB
+        attempt budgets fail closed; unknown accounts and incorrect credentials share
+        401. No public staff registration. Tokens are sensitive/no-store.
+      operationId: platformLogin
+      parameters:
+      - description: Platform email and password, no tenant code
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.TokenPair'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Authenticate a platform administrator
+      tags:
+      - Platform authentication
+  /api/platform/v1/auth/logout:
+    post:
+      consumes:
+      - application/json
+      description: Valid platform refresh capability required. Revokes this session
+        family, immediately invalidating its access JWTs. Does not revoke unrelated
+        tenant sessions.
+      operationId: platformLogout
+      parameters:
+      - description: Platform refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RefreshRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Revoke a platform session family
+      tags:
+      - Platform authentication
+  /api/platform/v1/auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Independent platform refresh capability. Single-use rotation preserves
+        the 24-hour absolute session lifetime; consumed-token replay revokes the whole
+        family and its access JWTs. No tenant refresh token accepted.
+      operationId: platformRefresh
+      parameters:
+      - description: Platform refresh token
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/auth.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.TokenPair'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Rotate a platform refresh token
+      tags:
+      - Platform authentication
+  /api/platform/v1/me:
+    get:
+      description: Independent platform JWT and live active identity/session/epoch
+        required. Does not grant tenant membership or return tenant business data.
+      operationId: platformMe
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/auth.MeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Get current platform profile and effective permissions
+      tags:
+      - Platform authentication
+  /api/platform/v1/tenants:
+    get:
+      description: Requires platform_tenant:read. Does not return tenant business
+        data or grant staff membership. Stable newest-first ordering; filters are
+        literal substrings.
+      operationId: platformListTenants
+      parameters:
+      - default: 1
+        description: Page, 1-1000000
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size, 1-100
+        in: query
+        name: page_size
+        type: integer
+      - description: Tenant status
+        enum:
+        - active
+        - suspended
+        in: query
+        name: status
+        type: string
+      - description: Exact tenant code
+        in: query
+        name: code
+        type: string
+      - description: Literal name/code substring, max 200 characters
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platformtenant.Page'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: List platform tenant metadata
+      tags:
+      - Platform tenants
+      x-required-permission: platform_tenant:read
+    post:
+      consumes:
+      - application/json
+      description: Opt-in controlled development bundle. Requires both platform_tenant:create
+        and platform_invitation:create. Atomic tenant/role/grants/invitation/audit/idempotency
+        preparation, no automatic staff membership. Tenant remains suspended until
+        invitation acceptance. Post-commit delivery failure leaves 201 and requires
+        explicit reissue; replay never resends. Response is stable pending preparation
+        metadata, not completed onboarding.
+      operationId: platformProvisionTenant
+      parameters:
+      - description: 16-128 printable ASCII bytes; actor/operation scoped for 24 hours
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Name/code and fixed recipient; no password or grant selectors
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/platformtenant.CreateRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/platformtenant.ProvisionResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Provision a tenant with a pending administrator invitation
+      tags:
+      - Platform tenants
+      x-required-permissions:
+      - platform_tenant:create
+      - platform_invitation:create
+  /api/platform/v1/tenants/{tenant_id}:
+    get:
+      description: Requires platform_tenant:read; platform target ID never becomes
+        a tenant authorization context.
+      operationId: platformGetTenant
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platformtenant.Metadata'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Get platform tenant metadata
+      tags:
+      - Platform tenants
+      x-required-permission: platform_tenant:read
+    patch:
+      consumes:
+      - application/json
+      description: Requires platform_tenant:update. expected_updated_at must exactly
+        equal the latest top-level GET timestamp, preserving microseconds. Tenant
+        code is immutable. Stale versions return 409.
+      operationId: platformUpdateTenant
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - description: Name and exact latest timestamp
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/platformtenant.UpdateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platformtenant.Metadata'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Update platform tenant name
+      tags:
+      - Platform tenants
+      x-required-permission: platform_tenant:update
+  /api/platform/v1/tenants/{tenant_id}/invitations:
+    get:
+      description: Requires platform_tenant:read. Recipient is masked; no tokens/hashes/provider
+        payloads. A legacy tenant returns an empty list. Delivery pending for more
+        than ten minutes is displayed as manual_required; explicit reissue is needed,
+        not idempotency replay.
+      operationId: platformListInvitations
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - default: 1
+        description: Page
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Page size, max 100
+        in: query
+        name: page_size
+        type: integer
+      - description: Invitation status
+        enum:
+        - pending
+        - expired
+        - revoked
+        - accepted
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/invitation.Page'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: List tenant invitation metadata
+      tags:
+      - Platform invitations
+      x-required-permission: platform_tenant:read
+  /api/platform/v1/tenants/{tenant_id}/invitations/{invitation_id}:
+    delete:
+      consumes:
+      - application/json
+      description: Requires platform_invitation:revoke. Revoke and challenge invalidation/audit
+        are atomic. Exact latest expected_version required. Accepted/revoked/stale
+        versions return 409; cross-tenant invitation IDs return 404. Does not physically
+        delete records.
+      operationId: platformRevokeInvitation
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - description: Invitation UUID
+        in: path
+        name: invitation_id
+        required: true
+        type: string
+      - description: Latest version and administrative/security reason
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.RevokeRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Revoke an unused invitation
+      tags:
+      - Platform invitations
+      x-required-permission: platform_invitation:revoke
+  /api/platform/v1/tenants/{tenant_id}/invitations/{invitation_id}/reissue:
+    post:
+      consumes:
+      - application/json
+      description: Requires platform_invitation:create. Exact expected_version from
+        latest invitation list; accepted, superseded or blocked onboarding conflicts.
+        Atomically revokes old generation/challenges and creates a new capability.
+        Same idempotency key/payload replays pending metadata without resending; changed
+        payload returns 409. No recipient/role override.
+      operationId: platformReissueInvitation
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - description: Invitation UUID, scoped to target tenant
+        in: path
+        name: invitation_id
+        required: true
+        type: string
+      - description: 16-128 printable ASCII bytes; 24-hour actor/operation scope
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Latest expected_version
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.ReissueRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/invitation.Metadata'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Reissue an initial administrator invitation
+      tags:
+      - Platform invitations
+      x-required-permission: platform_invitation:create
+  /api/platform/v1/tenants/{tenant_id}/reactivate:
+    post:
+      consumes:
+      - application/json
+      description: Requires platform_tenant:reactivate. Exact latest expected_updated_at
+        required. Preserves authentication epoch; old access/refresh credentials never
+        revive. Incomplete/cancelled onboarding conflicts; does not clear an administrative
+        onboarding block.
+      operationId: platformReactivateTenant
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - description: Exact latest timestamp and reason
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/platformtenant.LifecycleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platformtenant.Metadata'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Reactivate a completed or legacy tenant
+      tags:
+      - Platform tenants
+      x-required-permission: platform_tenant:reactivate
+  /api/platform/v1/tenants/{tenant_id}/suspend:
+    post:
+      consumes:
+      - application/json
+      description: Requires platform_tenant:suspend. Exact latest GET expected_updated_at
+        required, preserving microseconds. Epoch advance, refresh revocation, pending
+        invitation/proof revocation, onboarding block and audits share one transaction.
+        Applies the onboarding block even if already suspended. In-flight authorized
+        work may finish.
+      operationId: platformSuspendTenant
+      parameters:
+      - description: Tenant UUID
+        in: path
+        name: tenant_id
+        required: true
+        type: string
+      - description: Exact version and bounded reason
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/platformtenant.LifecycleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/platformtenant.Metadata'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      security:
+      - PlatformBearer: []
+      summary: Suspend a tenant and invalidate its sessions
+      tags:
+      - Platform tenants
+      x-required-permission: platform_tenant:suspend
+  /api/v1/onboarding/invitations/accept-existing:
+    post:
+      consumes:
+      - application/json
+      description: Requires independent invitation and recipient challenge plus the
+        existing password. Does not require target membership and never overwrites
+        credentials/profile. Single-use, expiry, template and historical membership
+        checks are transactional. No JWT returned; login normally afterward. Development
+        proofs do not assert production mailbox ownership.
+      operationId: acceptExistingInvitation
+      parameters:
+      - description: Capabilities and current password; no email/user/tenant selector
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.AcceptExisting'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Accept with an existing global account
+      tags:
+      - Onboarding
+  /api/v1/onboarding/invitations/accept-new:
+    post:
+      consumes:
+      - application/json
+      description: Not public registration. Creates an absent global identity, active
+        membership and fixed admin assignment atomically with proof consumption, activation
+        and audits. Existing/deleted email collisions return conflict only after valid
+        proof. Password is 12-72 bytes. No JWT returned.
+      operationId: acceptNewInvitation
+      parameters:
+      - description: Capabilities and new profile; no recipient override
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.AcceptNew'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Register only through an invitation and recipient challenge
+      tags:
+      - Onboarding
+  /api/v1/onboarding/invitations/inspect:
+    post:
+      consumes:
+      - application/json
+      description: Opt-in controlled development only. Invitation is sent only in
+        the JSON body; no account-existence disclosure, JWT issuance or tenant selector.
+        Development file delivery is not verified mailbox ownership.
+      operationId: inspectInvitation
+      parameters:
+      - description: Invitation capability
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.TokenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/invitation.InspectResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Inspect an initial administrator invitation
+      tags:
+      - Onboarding
+  /api/v1/onboarding/invitations/verification-requests:
+    post:
+      consumes:
+      - application/json
+      description: Post-commit delivery to the immutable recipient. Always generic
+        accepted response; not proof of delivery or account existence. Controlled
+        development proof adapter only; production remains disabled.
+      operationId: requestInvitationVerification
+      parameters:
+      - description: Invitation capability; no destination override
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/invitation.TokenRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/invitation.Accepted'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Request an invitation-bound recipient challenge
+      tags:
+      - Onboarding
+securityDefinitions:
+  PlatformBearer:
+    description: Enter Bearer <platform access JWT>. Uses a separate signing key,
+      issuer, audience, token type and live session/epoch. Tenant JWTs cannot authorize
+      platform operations; platform JWTs cannot authorize tenant APIs. Never enter
+      refresh/invitation/challenge tokens here. Controlled development only.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

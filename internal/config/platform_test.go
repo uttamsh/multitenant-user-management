@@ -34,6 +34,10 @@ func TestPlatformConfigurationBoundaries(t *testing.T) {
 		}
 		t.Setenv(key, old)
 	}
+	tenant.JWTAudience = c.Audience
+	if _, err := LoadPlatformAuth(tenant); err == nil {
+		t.Fatal("platform audience matches configured tenant audience")
+	}
 	t.Setenv("PLATFORM_ENABLED", "true")
 	if _, err := Load(); err == nil {
 		t.Fatal("incomplete platform route bundle enabled")

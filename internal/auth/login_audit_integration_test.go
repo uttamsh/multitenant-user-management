@@ -19,7 +19,7 @@ import (
 
 // Called only by the existing unique-schema PostgreSQL harness. All DDL and
 // fixture mutations below remain in that schema, with no public fallback.
-func testLoginAuditTransaction(t *testing.T, ctx context.Context, pool *pgxpool.Pool, repo *PostgresRepository, tokens *Tokens) {
+func testLoginAuditTransaction(t *testing.T, ctx context.Context, pool *pgxpool.Pool, repo *PostgresRepository, tokens *Tokens, testIdentity Identity) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	service, err := NewService(repo, tokens, logger)

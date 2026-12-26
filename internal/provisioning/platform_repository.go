@@ -20,6 +20,9 @@ import (
 type invitationSeed func() ([]byte, error)
 
 func (s *Service) provisionPending(ctx context.Context, actor platformauth.Identity, req PlatformRequest, key string, seed invitationSeed) (PendingResult, error) {
+	return s.provisionPendingDelivery(ctx, actor, req, key, seed, nil)
+}
+func (s *Service) provisionPendingDelivery(ctx context.Context, actor platformauth.Identity, req PlatformRequest, key string, seed invitationSeed, queue func(pgx.Tx, string, string) error) (PendingResult, error) {
 	if seed == nil {
 		return PendingResult{}, ErrInvitationLifecycleUnavailable
 	}
@@ -105,8 +108,13 @@ func (s *Service) provisionPending(ctx context.Context, actor platformauth.Ident
 			return err
 		}
 		result.InvitationID = invitationID
-		if _, err := tx.Exec(ctx, `INSERT INTO tenant_invitations(id,tenant_id,role_id,recipient_email,generation,token_hash,created_by_platform_user_id,expires_at) VALUES($1,$2,$3,$4,1,$5,$6,$7)`, invitationID, tenantID, roleID, req.InitialAdminEmail, digest, actor.PlatformUserID, now.Add(24*time.Hour)); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO tenant_invitations(id,tenant_id,role_id,recipient_email,generation,token_hash,created_by_platform_user_id,expires_at) VALUES($1,$2,$3,$4,1,$5,$6,$7)`, invitationID, tenantID, roleID, req.InitialAdminEmail, digest, actor.PlatformUserID, now.Add(s.invitationTTL)); err != nil {
 			return err
+		}
+		if queue != nil {
+			if err := queue(tx, invitationID, req.InitialAdminEmail); err != nil {
+				return err
+			}
 		}
 		if err := audit(ctx, tx, "invitation.issue", "invitation", invitationID, roleID); err != nil {
 			return err

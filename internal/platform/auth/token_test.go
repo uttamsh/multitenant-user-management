@@ -70,7 +70,7 @@ func TestPlatformTokenValidation(t *testing.T) {
 		t.Fatal("oversized JWT accepted")
 	}
 	tenant, _ := tenantauth.NewTokens(tokens.config.TenantSecret, tokens.config.TenantIssuer, time.Minute, time.Hour)
-	tenantPair, _, _ := tenant.Issue(tenantauth.Identity{UserID: testIdentity.PlatformUserID, TenantID: testIdentity.SessionID})
+	tenantPair, _, _ := tenant.Issue(tenantauth.Identity{UserID: testIdentity.PlatformUserID, TenantID: testIdentity.SessionID, AuthEpoch: 1})
 	if _, err := tokens.Validate(tenantPair.AccessToken); err == nil {
 		t.Fatal("tenant JWT substituted into platform")
 	}

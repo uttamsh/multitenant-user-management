@@ -124,7 +124,7 @@ func TestPostgresRBAC(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return auth.Identity{UserID: userID, TenantID: v.ID}, result.RoleID
+		return auth.Identity{UserID: userID, TenantID: v.ID, AuthEpoch: 1}, result.RoleID
 	}
 	a, adminRole := fixture("rbac-alpha")
 	b, bRole := fixture("rbac-beta")
@@ -151,14 +151,14 @@ func TestPostgresRBAC(t *testing.T) {
 		}
 	}
 	member := create(t, a, "rbac-member@example.test")
-	memberID := auth.Identity{UserID: member.ID, TenantID: a.TenantID}
+	memberID := auth.Identity{UserID: member.ID, TenantID: a.TenantID, AuthEpoch: 1}
 	t.Run("bootstrap grants explicit administrator only", func(t *testing.T) {
 		permissions, err := rs.Effective(ctx, a, a.UserID, false)
 		if err != nil || len(permissions) != 20 {
 			t.Fatal("bootstrap permission set is incomplete")
 		}
 		assertErr(t, policy.Check(ctx, memberID, "user.read"), auth.ErrForbidden)
-		assertErr(t, policy.Check(ctx, auth.Identity{UserID: a.UserID, TenantID: b.TenantID}, "user.read"), auth.ErrForbidden)
+		assertErr(t, policy.Check(ctx, auth.Identity{UserID: a.UserID, TenantID: b.TenantID, AuthEpoch: 1}, "user.read"), auth.ErrForbidden)
 		_, err = rbac.Bootstrap(ctx, pool, rbac.BootstrapRequest{Approved: true, ExistingTenant: true, Code: "rbac-alpha", AdminUserID: a.UserID})
 		assertErr(t, err, access.ErrConflict)
 		_, err = rbac.Bootstrap(ctx, pool, rbac.BootstrapRequest{Approved: true, Name: "Rollback", Code: "rollback-bootstrap", AdminUserID: "ffffffff-ffff-4fff-8fff-ffffffffffff"})
@@ -171,7 +171,7 @@ func TestPostgresRBAC(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := policy.Check(ctx, auth.Identity{UserID: a.UserID, TenantID: result.TenantID}, "user.read"); err != nil {
+		if err := policy.Check(ctx, auth.Identity{UserID: a.UserID, TenantID: result.TenantID, AuthEpoch: 1}, "user.read"); err != nil {
 			t.Fatal("new tenant bootstrap missing membership or grants")
 		}
 	})
@@ -494,7 +494,7 @@ func TestPostgresRBAC(t *testing.T) {
 		if err := rs.ChangeUserRole(ctx, a, u.ID, r.ID, true); err != nil {
 			t.Fatal(err)
 		}
-		pair, _, err = tokens.Issue(auth.Identity{UserID: u.ID, TenantID: a.TenantID})
+		pair, _, err = tokens.Issue(auth.Identity{UserID: u.ID, TenantID: a.TenantID, AuthEpoch: 1})
 		if err != nil {
 			t.Fatal(err)
 		}

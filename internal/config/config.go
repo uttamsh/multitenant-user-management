@@ -16,6 +16,7 @@ import (
 type Config struct {
 	AppEnv          string
 	SwaggerEnabled  bool
+	PlatformEnabled bool
 	HTTPAddr        string
 	DatabaseURL     string
 	DBMaxConns      int32
@@ -23,6 +24,7 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	JWTSecret       string
 	JWTIssuer       string
+	JWTAudience     string
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
 }
@@ -40,6 +42,7 @@ func Load() (Config, error) {
 		DatabaseURL: strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		JWTSecret:   os.Getenv("JWT_SECRET"),
 		JWTIssuer:   value("JWT_ISSUER", "multitenant-user-management"),
+		JWTAudience: value("JWT_AUDIENCE", "tenant-api"),
 	}
 	switch c.AppEnv {
 	case "development", "test", "staging", "production":
@@ -50,9 +53,17 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, errors.New("PLATFORM_ENABLED must be a boolean")
 	}
-	if platformEnabled {
-		return Config{}, errors.New("platform HTTP exposure is unavailable until the complete onboarding and epoch-enforcement bundle is reviewed; keep PLATFORM_ENABLED=false")
+	onboardingEnabled, err := strconv.ParseBool(value("ONBOARDING_ENABLED", "false"))
+	if err != nil {
+		return Config{}, errors.New("ONBOARDING_ENABLED must be a boolean")
 	}
+	if platformEnabled != onboardingEnabled {
+		return Config{}, errors.New("platform and onboarding must be enabled together as a complete controlled-development bundle")
+	}
+	if platformEnabled && (c.AppEnv != "development" && c.AppEnv != "test") {
+		return Config{}, errors.New("platform/onboarding exposure is unavailable outside controlled development/test")
+	}
+	c.PlatformEnabled = platformEnabled
 	enabled, err := strconv.ParseBool(value("SWAGGER_ENABLED", strconv.FormatBool(c.AppEnv == "development")))
 	if err != nil {
 		return Config{}, fmt.Errorf("SWAGGER_ENABLED must be a boolean")
@@ -80,6 +91,9 @@ func Load() (Config, error) {
 	}
 	if strings.TrimSpace(c.JWTIssuer) == "" {
 		return Config{}, fmt.Errorf("JWT_ISSUER must not be empty")
+	}
+	if strings.TrimSpace(c.JWTAudience) == "" {
+		return Config{}, fmt.Errorf("JWT_AUDIENCE must not be empty")
 	}
 	if c.AccessTokenTTL, err = duration("ACCESS_TOKEN_TTL", "15m"); err != nil {
 		return Config{}, err

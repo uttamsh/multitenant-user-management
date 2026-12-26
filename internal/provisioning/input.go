@@ -68,3 +68,6 @@ func fingerprint(req PlatformRequest) []byte {
 	h := sha256.Sum256(data)
 	return h[:]
 }
+
+// TemplateHash identifies the immutable initial administrator grant template.
+func TemplateHash() []byte { return templateHash() }

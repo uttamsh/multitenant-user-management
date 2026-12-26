@@ -25,13 +25,17 @@ func TestPostgresPermissionAdapter(t *testing.T) {
 	failure := errors.New("scan conversion failure")
 	sqlFailure := &pgconn.PgError{Code: "42P01", Message: "test missing relation"}
 	for _, tc := range []struct {
-		name    string
-		actions []string
-		err     error
-		want    error
+		name     string
+		actions  []string
+		err      error
+		want     error
+		stale    bool
+		inactive bool
 	}{
 		{name: "permission union", actions: []string{"user.read", "user.read", "user.update", "legacy.unhandled"}},
 		{name: "empty permissions"}, {name: "inactive identity", err: pgx.ErrNoRows, want: auth.ErrForbidden},
+		{name: "active stale epoch", stale: true, want: auth.ErrUnauthorized},
+		{name: "inactive epoch remains forbidden", stale: true, inactive: true, want: auth.ErrForbidden},
 		{name: "scan failure", err: failure, want: failure},
 		{name: "SQL failure reported by row scan", err: sqlFailure, want: sqlFailure},
 	} {
@@ -54,8 +58,13 @@ func TestPostgresPermissionAdapter(t *testing.T) {
 					if tc.err != nil {
 						return tc.err
 					}
-					if len(v) == 2 {
-						*v[1].(*[]string) = tc.actions
+					*v[1].(*int64) = 1
+					if tc.stale {
+						*v[1].(*int64) = testID.AuthEpoch + 1
+					}
+					*v[2].(*bool) = !tc.inactive
+					if len(v) == 4 {
+						*v[3].(*[]string) = tc.actions
 					}
 					return nil
 				})

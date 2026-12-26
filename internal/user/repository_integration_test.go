@@ -118,7 +118,7 @@ func TestPostgresPhase3(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO tenant_users(tenant_id,user_id) VALUES($1,$2)`, v.ID, uid); err != nil {
 			t.Fatal(err)
 		}
-		return auth.Identity{UserID: uid, TenantID: v.ID}
+		return auth.Identity{UserID: uid, TenantID: v.ID, AuthEpoch: 1}
 	}
 	a, b := bootstrap("alpha"), bootstrap("beta")
 	create := func(t *testing.T, id auth.Identity, email string) user.User {
@@ -157,7 +157,11 @@ func TestPostgresPhase3(t *testing.T) {
 		assertErr(t, err, auth.ErrForbidden)
 		_, err = us.Create(ctx, a, user.CreateRequest{Email: "blocked@example.test", FullName: "Blocked", Password: "integration-password"})
 		assertErr(t, err, auth.ErrForbidden)
-		if _, err := ts.SetStatus(ctx, a, tenant.StatusRequest{Status: "active", ExpectedUpdatedAt: suspended.UpdatedAt}); err != nil {
+		_, err = ts.SetStatus(ctx, a, tenant.StatusRequest{Status: "active", ExpectedUpdatedAt: suspended.UpdatedAt})
+		assertErr(t, err, auth.ErrForbidden)
+		// Reactivation requires a different trusted control-plane context. Simulate
+		// the operator only inside this schema, then refresh the fixture identity.
+		if err := pool.QueryRow(ctx, `UPDATE tenants SET status='active' WHERE id=$1 RETURNING authentication_epoch`, a.TenantID).Scan(&a.AuthEpoch); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -174,7 +178,7 @@ func TestPostgresPhase3(t *testing.T) {
 		assertErr(t, us.RemoveMembership(ctx, a, uB.ID, user.VersionRequest{ExpectedUpdatedAt: uB.Membership.UpdatedAt}), access.ErrNotFound)
 		_, err = us.AddMembership(ctx, a, user.MembershipRequest{UserID: "ffffffff-ffff-4fff-8fff-ffffffffffff"})
 		assertErr(t, err, access.ErrNotFound)
-		_, err = us.Get(ctx, auth.Identity{UserID: b.UserID, TenantID: a.TenantID}, uA.ID)
+		_, err = us.Get(ctx, auth.Identity{UserID: b.UserID, TenantID: a.TenantID, AuthEpoch: a.AuthEpoch}, uA.ID)
 		assertErr(t, err, auth.ErrForbidden)
 	})
 	t.Run("duplicate emails preserve global identity", func(t *testing.T) {
@@ -292,10 +296,10 @@ func TestPostgresPhase3(t *testing.T) {
 		assertErr(t, err, access.ErrConflict)
 		assertErr(t, us.SoftDelete(ctx, a, u.ID, version(u)), access.ErrConflict)
 		ar := auth.NewRepository(pool)
-		if err := ar.CreateSession(ctx, auth.Identity{UserID: u.ID, TenantID: a.TenantID}, auth.RefreshSession{Hash: "shared-alpha", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		if err := ar.CreateSession(ctx, auth.Identity{UserID: u.ID, TenantID: a.TenantID, AuthEpoch: a.AuthEpoch}, auth.RefreshSession{Hash: "shared-alpha", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 			t.Fatal(err)
 		}
-		if err := ar.CreateSession(ctx, auth.Identity{UserID: u.ID, TenantID: b.TenantID}, auth.RefreshSession{Hash: "shared-beta", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		if err := ar.CreateSession(ctx, auth.Identity{UserID: u.ID, TenantID: b.TenantID, AuthEpoch: 1}, auth.RefreshSession{Hash: "shared-beta", ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 			t.Fatal(err)
 		}
 		suspended, err := us.SetMembershipStatus(ctx, b, u.ID, user.MembershipStatusRequest{Status: "suspended", ExpectedUpdatedAt: m.UpdatedAt})

@@ -24,7 +24,7 @@ func (p *targetGuard) CheckTargetTx(_ context.Context, _ pgx.Tx, id auth.Identit
 	return auth.ErrForbidden
 }
 func TestBoundTargetAuthorizationCannotBeDropped(t *testing.T) {
-	id := auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222"}
+	id := auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222", AuthEpoch: 1}
 	p := &targetGuard{}
 	ctx := Bind(context.Background(), p, "membership.update")
 	err := CheckTarget(ctx, nil, id, id.UserID, "membership.activate")

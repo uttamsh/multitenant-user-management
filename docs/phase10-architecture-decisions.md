@@ -95,3 +95,40 @@ See [actual Phase 10.3 validation](phase10-3-validation.md) for execution eviden
 These are implementation/release prerequisites. No unknown is resolved by giving
 platform staff implicit tenant access, weakening recipient proof, accepting legacy
 JWTs indefinitely or exposing partially implemented route bundles.
+
+## Phase 10.6 implementation reconciliation
+
+The operator approved epoch enforcement next, renumbering the original 10.8
+scope to 10.6. Platform tenant lifecycle routes remain deferred. Epoch logic lives
+in the existing tenant `internal/auth` boundary rather than an extra `tenantauth`
+package; platform identities and contexts remain distinct. Migration 006 adds
+tenant epoch default 1, nullable/no-default immutable refresh bindings and three
+transition/session triggers, preserving all earlier migrations and seven revision
+triggers. PostgreSQL remains authoritative on each protected check and write.
+
+The new binary refuses startup without the epoch schema. Deployment is a strict
+fresh-login cutover, not an online mixed-validator upgrade; legacy NULL sessions
+are never backfilled. No development cutover, key rotation or container restart is
+authorized by implementation. Database owners can disable protections; runtime
+privilege separation and controlled migration ownership remain prerequisites.
+See [validation/cutover](phase10-6-validation.md) for actual test evidence and limits.
+
+## Remaining-stage implementation reconciliation (untested)
+
+Stage order is now 10.7 invitation lifecycle, 10.8 tenant lifecycle HTTP composition
+(originally 10.6), 10.9 audit retrieval, 10.10 documentation/wiring with validation
+explicitly deferred. The source implementation uses the existing 004–006 schema;
+no new migration is required. See [implementation guide](phase10-implementation.md).
+
+The low-level platform audit writer is imported by platform authentication. Audit
+HTTP reads therefore live in `internal/platform/audit/readapi` to avoid an
+`auth -> audit -> policy -> auth` dependency cycle. Shared provisioning receives
+an invitation lifecycle interface; it never imports invitation handlers or repeats
+the default role/catalog logic. Its existing PendingResult replay shape is retained.
+
+Swaggo generates a separate platform extension and the runtime merges it only for
+the explicitly enabled development bundle. The default 30-operation documentation
+is preserved. All new code remains untested; conditional wiring is not authorization
+to enable production or skip recipient assurance, MFA/recovery, epoch cutover or
+release validation. The only implemented delivery/proof adapter is controlled
+private-file development simulation; it cannot claim real mailbox ownership.

@@ -8,6 +8,7 @@
   [HLD](docs/phase10-hld.md), [LLD](docs/phase10-lld.md) and
   [stage plan](docs/phase10-implementation-plan.md); use the latest approved stage/defaults.
 - Consult [Phase 10.5 validation](docs/phase10-5-validation.md) and earlier reports for evidence.
+  See [epoch validation/cutover](docs/phase10-6-validation.md) before starting the new API binary.
   Distinguish historical results, proposed designs and currently implemented behavior.
 - Keep work within the authorized phase; preserve existing uncommitted work and documents.
 
@@ -24,6 +25,7 @@
 - Never use client headers, query/body fields or route selectors as tenant authorization identity.
 - Scope tenant resource queries/mutations by membership and tenant; exclude soft-deleted users.
 - Revalidate active tenant, user and non-removed active membership on protected requests.
+- Require the signed tenant authentication epoch to match PostgreSQL; never revive legacy sessions.
 - Preserve 401 for invalid/missing authentication, 403 for insufficient authority and
   404 for cross-tenant resource lookups after authorization.
 - Users are global identities: preserve shared-user mutation and membership lifecycle safeguards.
@@ -63,7 +65,7 @@
 - Set AUTH_TEST_DATABASE_URL, PHASE3_TEST_DATABASE_URL, RBAC_TEST_DATABASE_URL,
   PLATFORM_TEST_DATABASE_URL and PROVISIONING_TEST_DATABASE_URL privately.
 - Run `python3 scripts/run-integration-tests.py` and its `-race` variant;
-  all eight mandatory suites/children must execute without required-suite skips.
+  all nine mandatory suites/children must execute without required-suite skips.
   Register new suites in the runner/contracts/CI; update this count when it changes.
 - If resources require it, use `GOMAXPROCS=2 GOFLAGS=-p=1`; report actual flags/results.
 - Report failures, skipped/blocked checks and limitations honestly; hosted CI needs hosted evidence.

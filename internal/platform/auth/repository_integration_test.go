@@ -132,7 +132,7 @@ func TestPostgresPlatformFoundation(t *testing.T) {
 		must(pool.QueryRow(ctx, `SELECT authorization_revision FROM tenants WHERE id=$1`, tenantID).Scan(&before))
 		tokens, err := tenantauth.NewTokens("isolated-tenant-signing-secret-not-for-use", "isolated-tenant", time.Minute, time.Hour)
 		must(err)
-		pair, _, err := tokens.Issue(tenantauth.Identity{UserID: userID, TenantID: tenantID})
+		pair, _, err := tokens.Issue(tenantauth.Identity{UserID: userID, TenantID: tenantID, AuthEpoch: 1})
 		must(err)
 		applyFoundationMigration(t, pool, filepath.Join("..", "..", "..", "migrations", "004_platform_foundation.sql"))
 		must(database.RequireAuthorizationSchema(ctx, pool, time.Second))

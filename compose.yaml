@@ -34,6 +34,7 @@ services:
       SWAGGER_ENABLED:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET privately in .env}
       JWT_ISSUER: ${JWT_ISSUER:-multitenant-user-management}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-tenant-api}
       ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
       REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-168h}
       DB_MAX_CONNS: ${DB_MAX_CONNS:-10}

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-var testID = auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222"}
+var testID = auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222", AuthEpoch: 1}
 
 type boolRow struct {
 	allowed bool
@@ -21,7 +21,9 @@ func (r boolRow) Scan(values ...any) error {
 	if r.err != nil {
 		return r.err
 	}
-	*(values[0].(*bool)) = r.allowed
+	*(values[0].(*int64)) = 1
+	*(values[1].(*bool)) = true
+	*(values[2].(*bool)) = r.allowed
 	return nil
 }
 

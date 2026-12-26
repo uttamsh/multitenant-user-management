@@ -15,11 +15,12 @@ func TestLoad(t *testing.T) {
 	t.Setenv("DB_MAX_CONNS", "12")
 	t.Setenv("DB_TIMEOUT", "2s")
 	t.Setenv("SHUTDOWN_TIMEOUT", "8s")
+	t.Setenv("JWT_AUDIENCE", "custom-tenant-api")
 	cfg, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.HTTPAddr != "127.0.0.1:8081" || cfg.DBMaxConns != 12 || cfg.DBTimeout != 2*time.Second || cfg.ShutdownTimeout != 8*time.Second {
+	if cfg.HTTPAddr != "127.0.0.1:8081" || cfg.DBMaxConns != 12 || cfg.DBTimeout != 2*time.Second || cfg.ShutdownTimeout != 8*time.Second || cfg.JWTAudience != "custom-tenant-api" {
 		t.Fatalf("environment settings were not applied")
 	}
 }
@@ -38,6 +39,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 		{"JWT_SECRET", strings.Repeat(" ", 32)},
 		{"JWT_SECRET", "REPLACE_WITH_A_RANDOM_SECRET_OF_32_BYTES"},
 		{"JWT_ISSUER", ""},
+		{"JWT_AUDIENCE", ""},
 		{"ACCESS_TOKEN_TTL", "2h"},
 		{"ACCESS_TOKEN_TTL", "100ms"},
 		{"ACCESS_TOKEN_TTL", "0s"},
@@ -63,7 +65,7 @@ func TestLoadRejectsInvalidSettings(t *testing.T) {
 
 func cleanEnvironment(t *testing.T) {
 	t.Helper()
-	for _, key := range []string{"DATABASE_URL", "HTTP_ADDR", "DB_MAX_CONNS", "DB_TIMEOUT", "SHUTDOWN_TIMEOUT", "JWT_SECRET", "JWT_ISSUER", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL", "APP_ENV", "SWAGGER_ENABLED"} {
+	for _, key := range []string{"DATABASE_URL", "HTTP_ADDR", "DB_MAX_CONNS", "DB_TIMEOUT", "SHUTDOWN_TIMEOUT", "JWT_SECRET", "JWT_ISSUER", "JWT_AUDIENCE", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL", "APP_ENV", "SWAGGER_ENABLED"} {
 		// Setenv registers cleanup restoring the original value after the test,
 		// including any value subsequently loaded by godotenv.
 		t.Setenv(key, "")

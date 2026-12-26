@@ -1,5 +1,5 @@
 // Package abuse implements shared database attempt budgets. Application routes
-// remain unregistered until the complete platform bundle is reviewed.
+// require the complete opt-in controlled-development bundle.
 package abuse
 
 import "time"

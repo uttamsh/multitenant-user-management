@@ -14,12 +14,15 @@ import (
 )
 
 type Claims struct {
-	TenantID string `json:"tenant_id"`
+	TenantID  string `json:"tenant_id"`
+	AuthEpoch int64  `json:"authentication_epoch"`
+	Version   int    `json:"token_version"`
+	Context   string `json:"context"`
 	jwt.RegisteredClaims
 }
 
 func (c Claims) Validate() error {
-	if !validUUID(c.Subject) || !validUUID(c.TenantID) || strings.TrimSpace(c.ID) == "" || c.IssuedAt == nil || c.ExpiresAt == nil || !c.ExpiresAt.After(c.IssuedAt.Time) {
+	if !validUUID(c.Subject) || !validUUID(c.TenantID) || c.AuthEpoch < 1 || c.Version != 2 || c.Context != "tenant" || strings.TrimSpace(c.ID) == "" || c.IssuedAt == nil || c.ExpiresAt == nil || !c.ExpiresAt.After(c.IssuedAt.Time) {
 		return ErrUnauthorized
 	}
 	return nil
@@ -33,19 +36,26 @@ func validUUID(s string) bool {
 type Tokens struct {
 	secret     []byte
 	issuer     string
+	audience   string
 	accessTTL  time.Duration
 	refreshTTL time.Duration
 }
 
 func NewTokens(secret, issuer string, accessTTL, refreshTTL time.Duration) (*Tokens, error) {
+	return NewTokensWithAudience(secret, issuer, "tenant-api", accessTTL, refreshTTL)
+}
+func NewTokensWithAudience(secret, issuer, audience string, accessTTL, refreshTTL time.Duration) (*Tokens, error) {
 	if len(strings.TrimSpace(secret)) < 32 || strings.Contains(strings.ToUpper(secret), "REPLACE") || strings.TrimSpace(issuer) == "" || accessTTL < time.Second || accessTTL > time.Hour || refreshTTL <= accessTTL {
 		return nil, errors.New("invalid JWT configuration: use a secret of at least 32 bytes, an issuer, access TTL between 1s and 1h, and a longer refresh TTL")
 	}
-	return &Tokens{secret: []byte(secret), issuer: issuer, accessTTL: accessTTL, refreshTTL: refreshTTL}, nil
+	if strings.TrimSpace(audience) == "" {
+		return nil, errors.New("tenant JWT audience is required")
+	}
+	return &Tokens{secret: []byte(secret), issuer: issuer, audience: audience, accessTTL: accessTTL, refreshTTL: refreshTTL}, nil
 }
 
 func (t *Tokens) Issue(id Identity) (TokenPair, RefreshSession, error) {
-	if !validUUID(id.UserID) || !validUUID(id.TenantID) {
+	if !validUUID(id.UserID) || !validUUID(id.TenantID) || id.AuthEpoch < 1 {
 		return TokenPair{}, RefreshSession{}, ErrUnauthorized
 	}
 	raw, err := randomToken()
@@ -57,11 +67,14 @@ func (t *Tokens) Issue(id Identity) (TokenPair, RefreshSession, error) {
 		return TokenPair{}, RefreshSession{}, err
 	}
 	now := time.Now().UTC()
-	claims := Claims{TenantID: id.TenantID, RegisteredClaims: jwt.RegisteredClaims{
+	claims := Claims{TenantID: id.TenantID, AuthEpoch: id.AuthEpoch, Version: 2, Context: "tenant", RegisteredClaims: jwt.RegisteredClaims{
 		Subject: id.UserID, Issuer: t.issuer, ID: jti,
+		Audience: jwt.ClaimStrings{t.audience},
 		IssuedAt: jwt.NewNumericDate(now), ExpiresAt: jwt.NewNumericDate(now.Add(t.accessTTL)),
 	}}
-	access, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(t.secret)
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	token.Header["typ"] = "tenant-access+jwt"
+	access, err := token.SignedString(t.secret)
 	if err != nil {
 		return TokenPair{}, RefreshSession{}, err
 	}
@@ -74,15 +87,15 @@ func (t *Tokens) Validate(raw string) (Identity, error) {
 	}
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(raw, claims, func(token *jwt.Token) (any, error) {
-		if token.Method != jwt.SigningMethodHS256 {
+		if token.Method != jwt.SigningMethodHS256 || token.Header["typ"] != "tenant-access+jwt" {
 			return nil, ErrUnauthorized
 		}
 		return t.secret, nil
-	}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(t.issuer), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
-	if err != nil || !token.Valid {
+	}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithIssuer(t.issuer), jwt.WithAudience(t.audience), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
+	if err != nil || !token.Valid || len(claims.Audience) != 1 || claims.Audience[0] != t.audience || claims.ExpiresAt.Sub(claims.IssuedAt.Time) > t.accessTTL {
 		return Identity{}, ErrUnauthorized
 	}
-	return Identity{UserID: claims.Subject, TenantID: claims.TenantID}, nil
+	return Identity{UserID: claims.Subject, TenantID: claims.TenantID, AuthEpoch: claims.AuthEpoch}, nil
 }
 
 func randomToken() (string, error) {

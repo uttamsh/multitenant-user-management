@@ -1,5 +1,5 @@
 // Package auth provides platform identity storage and trusted operator workflows.
-// Platform HTTP components remain unregistered in the application router.
+// Platform HTTP components require the complete opt-in controlled-development bundle.
 package auth
 
 import (
@@ -14,9 +14,10 @@ var (
 	ErrPersistence  = errors.New("platform persistence failed")
 	ErrUnauthorized = errors.New("invalid platform authentication")
 	ErrForbidden    = errors.New("platform access forbidden")
+	ErrUnavailable  = errors.New("required platform capability unavailable")
 )
 
-// Development defaults are not production assurance or currently issued tokens.
+// Development defaults do not establish production assurance.
 const (
 	DefaultAccessTokenTTL = 15 * time.Minute
 	DefaultSessionTTL     = 24 * time.Hour

@@ -14,8 +14,9 @@ var (
 // Identity is the internal/operator model.
 // @Description Internal or operator-only Identity; not an additional HTTP endpoint.
 type Identity struct {
-	UserID   string `json:"user_id"`
-	TenantID string `json:"tenant_id"`
+	UserID    string `json:"user_id"`
+	TenantID  string `json:"tenant_id"`
+	AuthEpoch int64  `json:"-"`
 }
 
 // Credentials is the internal/operator model.

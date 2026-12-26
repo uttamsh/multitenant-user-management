@@ -24,7 +24,7 @@ func NewPolicy(pool *pgxpool.Pool) *Policy {
 	return &Policy{source: postgresPermissions{pool}, cache: newPermissionCache(1024)}
 }
 func (p *Policy) Check(ctx context.Context, id auth.Identity, action string) error {
-	if !access.UUID(id.UserID) || !access.UUID(id.TenantID) {
+	if !access.UUID(id.UserID) || !access.UUID(id.TenantID) || id.AuthEpoch < 1 {
 		return auth.ErrUnauthorized
 	}
 	bit := permissionBit(action)
@@ -82,8 +82,9 @@ func (p *Policy) CheckTargetTx(ctx context.Context, tx pgx.Tx, id auth.Identity,
 	return nil
 }
 
-const activeIdentity = ` FROM tenant_users tu JOIN tenants t ON t.id=tu.tenant_id JOIN users u ON u.id=tu.user_id
- WHERE tu.tenant_id=$1 AND tu.user_id=$2 AND t.status='active' AND tu.status='active' AND tu.removed_at IS NULL AND u.deleted_at IS NULL `
+const identityRows = ` FROM tenant_users tu JOIN tenants t ON t.id=tu.tenant_id JOIN users u ON u.id=tu.user_id
+ WHERE tu.tenant_id=$1 AND tu.user_id=$2 `
+const identityActive = `t.status='active' AND tu.status='active' AND tu.removed_at IS NULL AND u.deleted_at IS NULL`
 const permissionExists = `EXISTS(SELECT 1 FROM user_roles ur
  JOIN roles r ON r.tenant_id=ur.tenant_id AND r.id=ur.role_id
  JOIN role_permissions rp ON rp.tenant_id=r.tenant_id AND rp.role_id=r.id
@@ -91,21 +92,26 @@ const permissionExists = `EXISTS(SELECT 1 FROM user_roles ur
  WHERE ur.tenant_id=$1 AND ur.user_id=$2 AND p.resource=$3 AND p.action=$4)`
 
 func check(ctx context.Context, q queryer, id auth.Identity, action string) error {
-	if !access.UUID(id.UserID) || !access.UUID(id.TenantID) {
+	if !access.UUID(id.UserID) || !access.UUID(id.TenantID) || id.AuthEpoch < 1 {
 		return auth.ErrUnauthorized
 	}
 	resource, verb, ok := strings.Cut(action, ".")
 	if action != "identity.active" && (!ok || !supported(resource, verb)) {
 		return auth.ErrForbidden
 	}
-	var allowed bool
-	sql := `SELECT EXISTS(SELECT 1` + activeIdentity
+	expression := "TRUE"
 	args := []any{id.TenantID, id.UserID}
 	if action != "identity.active" {
-		sql += `AND ` + permissionExists
+		expression = permissionExists
 		args = append(args, resource, verb)
 	}
-	if err := q.QueryRow(ctx, sql+`)`, args...).Scan(&allowed); err != nil {
+	var epoch int64
+	var active, allowed bool
+	err := q.QueryRow(ctx, `SELECT t.authentication_epoch,(`+identityActive+`),`+expression+identityRows, args...).Scan(&epoch, &active, &allowed)
+	if err != nil {
+		return identityError(err)
+	}
+	if err := auth.CheckEpoch(active, epoch, id.AuthEpoch); err != nil {
 		return err
 	}
 	if !allowed {

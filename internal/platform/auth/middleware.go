@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/uttam/multitenant-user-management/internal/access"
 	"github.com/uttam/multitenant-user-management/internal/middleware"
 	"github.com/uttam/multitenant-user-management/internal/platform/abuse"
 )
@@ -49,7 +50,7 @@ func Authenticate(tokens *Tokens, validator IdentityValidator) gin.HandlerFunc {
 }
 func HTTPError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, ErrInvalid):
+	case errors.Is(err, ErrInvalid), errors.Is(err, access.ErrInvalid):
 		middleware.Error(c, 400, "invalid_request", "Invalid request")
 	case errors.Is(err, ErrUnauthorized):
 		c.Header("WWW-Authenticate", "Bearer")
@@ -59,7 +60,11 @@ func HTTPError(c *gin.Context, err error) {
 	case errors.Is(err, abuse.ErrLimited):
 		c.Header("Retry-After", "60")
 		middleware.Error(c, 429, "rate_limited", "Too many authentication attempts")
-	case errors.Is(err, abuse.ErrUnavailable):
+	case errors.Is(err, ErrNotFound), errors.Is(err, access.ErrNotFound):
+		middleware.Error(c, 404, "not_found", "Resource not found")
+	case errors.Is(err, ErrConflict), errors.Is(err, access.ErrConflict):
+		middleware.Error(c, 409, "conflict", "Resource conflict or stale version")
+	case errors.Is(err, abuse.ErrUnavailable), errors.Is(err, ErrUnavailable):
 		middleware.Error(c, 503, "service_unavailable", "Authentication protection unavailable")
 	default:
 		middleware.Error(c, 500, "internal_error", "An internal error occurred")

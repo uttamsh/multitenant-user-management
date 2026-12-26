@@ -60,7 +60,7 @@ func Bind(ctx context.Context, policy Policy, action string) context.Context {
 }
 
 func Check(ctx context.Context, policy Policy, id auth.Identity, action string) error {
-	if !UUID(id.UserID) || !UUID(id.TenantID) {
+	if !UUID(id.UserID) || !UUID(id.TenantID) || id.AuthEpoch < 1 {
 		return auth.ErrUnauthorized
 	}
 	if policy == nil {
@@ -102,7 +102,7 @@ func Rollback(tx pgx.Tx) {
 // reading, and rechecks the actor against current database state. Target user
 // rows are additionally locked by repositories to serialize cross-tenant edits.
 func Scoped(ctx context.Context, pool *pgxpool.Pool, id auth.Identity, write, allowSuspended bool, fn func(pgx.Tx) error) error {
-	if !UUID(id.UserID) || !UUID(id.TenantID) {
+	if !UUID(id.UserID) || !UUID(id.TenantID) || id.AuthEpoch < 1 {
 		return auth.ErrUnauthorized
 	}
 	tx, err := pool.Begin(ctx)
@@ -115,22 +115,22 @@ func Scoped(ctx context.Context, pool *pgxpool.Pool, id auth.Identity, write, al
 		lock = " FOR UPDATE"
 	}
 	var status string
-	if err := tx.QueryRow(ctx, `SELECT status FROM tenants WHERE id=$1`+lock, id.TenantID).Scan(&status); err != nil {
+	var epoch int64
+	if err := tx.QueryRow(ctx, `SELECT status,authentication_epoch FROM tenants WHERE id=$1`+lock, id.TenantID).Scan(&status, &epoch); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return auth.ErrForbidden
 		}
 		return DBError(err)
-	}
-	if status != "active" && !allowSuspended {
-		return auth.ErrForbidden
 	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM tenant_users tu JOIN users u ON u.id=tu.user_id
  WHERE tu.tenant_id=$1 AND tu.user_id=$2 AND tu.status='active' AND tu.removed_at IS NULL AND u.deleted_at IS NULL)`, id.TenantID, id.UserID).Scan(&exists); err != nil {
 		return err
 	}
-	if !exists {
-		return auth.ErrForbidden
+	// The historical allowSuspended argument cannot bypass current identity/epoch
+	// validity. Tenant reactivation needs a separate platform authorization context.
+	if err := auth.CheckEpoch(status == "active" && exists, epoch, id.AuthEpoch); err != nil {
+		return err
 	}
 	if req, ok := ctx.Value(requirementKey{}).(requirement); ok {
 		if policy, ok := req.policy.(TransactionPolicy); ok {

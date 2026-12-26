@@ -20,7 +20,7 @@ func TestManagementRoutesFailClosed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pair, _, err := tokens.Issue(auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222"})
+	pair, _, err := tokens.Issue(auth.Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222", AuthEpoch: 1})
 	if err != nil {
 		t.Fatal(err)
 	}

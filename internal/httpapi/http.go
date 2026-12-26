@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -112,4 +113,24 @@ func Pagination(c *gin.Context) (page, size int, err error) {
 		return 0, 0, access.ErrInvalid
 	}
 	return page, size, nil
+}
+
+// QueryFields rejects ambiguous, repeated or unsupported query selectors.
+func QueryFields(c *gin.Context, allowed ...string) bool {
+	fields := map[string]bool{}
+	for _, key := range allowed {
+		fields[key] = true
+	}
+	query, err := url.ParseQuery(c.Request.URL.RawQuery)
+	if err != nil {
+		Error(c, access.ErrInvalid)
+		return false
+	}
+	for key, values := range query {
+		if !fields[key] || len(values) != 1 {
+			Error(c, access.ErrInvalid)
+			return false
+		}
+	}
+	return true
 }

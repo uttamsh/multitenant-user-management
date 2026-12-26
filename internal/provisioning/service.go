@@ -3,6 +3,7 @@ package provisioning
 import (
 	"context"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -15,11 +16,15 @@ type Beginner interface {
 	Begin(context.Context) (pgx.Tx, error)
 }
 type Service struct {
-	db     Beginner
-	policy *policy.Policy
+	db            Beginner
+	policy        *policy.Policy
+	invitations   InvitationLifecycle
+	invitationTTL time.Duration
 }
 
-func NewService(db Beginner) *Service { return &Service{db, policy.NewPolicy(db)} }
+func NewService(db Beginner) *Service {
+	return &Service{db: db, policy: policy.NewPolicy(db), invitationTTL: 24 * time.Hour}
+}
 func (s *Service) legacyTransaction(ctx context.Context, fn func(pgx.Tx) error) error {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -160,8 +165,52 @@ func (s *Service) LegacyBootstrap(ctx context.Context, req BootstrapRequest) (Bo
 	return result, nil
 }
 
-// ProvisionPlatform is deliberately non-callable until Phase 10.7 supplies a
-// reviewed invitation lifecycle. No caller can enable it via configuration.
-func (s *Service) ProvisionPlatform(context.Context, platformauth.Identity, PlatformRequest, string) (PendingResult, error) {
-	return PendingResult{}, ErrInvitationLifecycleUnavailable
+// InvitationLifecycle is implemented by the reviewed capability boundary. It
+// reserves delivery metadata in this transaction and sends only after commit.
+type InvitationLifecycle interface {
+	Ready() bool
+	NewInvitation() (string, []byte, error)
+	QueueInvitationTx(context.Context, pgx.Tx, string, string, string) (func(context.Context), error)
+}
+
+func NewPlatformService(db Beginner, lifecycle InvitationLifecycle, ttl time.Duration) (*Service, error) {
+	if lifecycle == nil || !lifecycle.Ready() || ttl < time.Minute || ttl > 7*24*time.Hour {
+		return nil, ErrInvitationLifecycleUnavailable
+	}
+	s := NewService(db)
+	s.invitations = lifecycle
+	s.invitationTTL = ttl
+	return s, nil
+}
+
+// The legacy constructor stays gated; platform composition must explicitly supply
+// a ready invitation lifecycle. Replay never creates or resends a capability.
+func (s *Service) ProvisionPlatform(ctx context.Context, actor platformauth.Identity, req PlatformRequest, key string) (PendingResult, error) {
+	if s.invitations == nil || !s.invitations.Ready() {
+		return PendingResult{}, ErrInvitationLifecycleUnavailable
+	}
+	var raw string
+	var send func(context.Context)
+	seed := func() ([]byte, error) {
+		var digest []byte
+		var err error
+		raw, digest, err = s.invitations.NewInvitation()
+		return digest, err
+	}
+	queue := func(tx pgx.Tx, id, email string) error {
+		var err error
+		send, err = s.invitations.QueueInvitationTx(ctx, tx, id, email, raw)
+		return err
+	}
+	result, err := s.provisionPendingDelivery(ctx, actor, req, key, seed, queue)
+	raw = ""
+	if err != nil {
+		return PendingResult{}, err
+	}
+	if send != nil {
+		bounded, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		send(bounded)
+	}
+	return result, nil
 }

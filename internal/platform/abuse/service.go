@@ -38,7 +38,7 @@ func (l *Limiter) digest(kind, value string) []byte {
 // Consume commits budgets independently of authentication, including denials.
 // Admission, bounded cleanup and a hard row ceiling serialize per schema/operation.
 func (l *Limiter) Consume(ctx context.Context, operation, ip, email string) error {
-	if operation != "platform_login" && operation != "platform_refresh" {
+	if operation != "platform_login" && operation != "platform_refresh" && operation != "invitation_proof" {
 		return ErrUnavailable
 	}
 	address, err := netip.ParseAddr(ip)
@@ -71,6 +71,9 @@ func (l *Limiter) Consume(ctx context.Context, operation, ip, email string) erro
 		return ErrUnavailable
 	}
 	global, perIP := 120, 20
+	if operation == "invitation_proof" {
+		global, perIP = 120, 20
+	}
 	if operation == "platform_refresh" {
 		global, perIP = 240, 60
 	}

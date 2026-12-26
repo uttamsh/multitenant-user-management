@@ -4,6 +4,17 @@ Go API using Gin and PostgreSQL through pgxpool. Docker Compose runs the API and
 PostgreSQL, or the API can run locally with Go. Startup verifies authorization
 schema readiness but never alters the database.
 
+**Feature-branch upgrade:** the Phase 10.6 binary requires migration 006 and a
+controlled fresh-authentication cutover. The historical 001–003 setup below is
+the assignment baseline, not sufficient for starting this branch's new binary.
+Do not restart existing development containers or apply additional migrations
+without approval. See [epoch validation and cutover](docs/phase10-6-validation.md).
+
+The remaining Phase 10 implementation is **untested** and disabled by default.
+See [platform/onboarding implementation and API guide](docs/phase10-implementation.md).
+It adds a conditional controlled-development API bundle; production remains refused.
+Earlier validation reports describe earlier code, not these new changes.
+
 ## Submission documentation and prerequisites
 
 - Docker Engine with BuildKit and Docker Compose v2; curl. Go 1.26 is needed only
@@ -983,6 +994,18 @@ is applied only in disposable test schemas during validation; development public
 migrations need explicit approval. Platform provisioning remains non-callable until
 the secure invitation lifecycle is ready. See [Phase 10.5 validation](docs/phase10-5-validation.md).
 
+Phase 10.6 implements tenant authentication epochs (the design originally called
+this stage 10.8). Tenant access JWTs now require version 2, context `tenant`,
+`authentication_epoch >= 1`, type `tenant-access+jwt`, and exactly the configured
+`JWT_AUDIENCE` (default `tenant-api`), alongside existing issuer/signature/time
+checks. Legacy JWTs and NULL-bound legacy refresh sessions cannot authenticate.
+Suspension atomically advances the epoch and revokes tenant refresh sessions;
+reactivation never restores old credentials. Suspended tenant members cannot use
+the tenant status API to reactivate themselves. No platform/lifecycle API is added.
+The integration gate now requires nine suites, including `TestPostgresTenantEpoch`.
+Migration 006 is supplied but not applied to development; installation and legacy
+session cutover require separate operator approval. Tenant creation remains CLI-only.
+
 ## Final submission and CI review
 
 The current evidence and requirement traceability matrix are in
@@ -1028,3 +1051,27 @@ while image ls reports 56.7 MB on this containerd-backed host. Hosted CI success
 is verified for the published Phase 9 commit; detailed log access and documented
 production operating controls remain separate limitations. A successful build,
 smoke test or hosted run does not certify production security.
+
+## Untested platform/onboarding implementation
+
+The new bundle includes platform login/refresh/logout/me, tenant provisioning and
+lifecycle metadata APIs, single-use administrator invitations and platform audit
+retrieval. Tenant/platform identities and tokens remain separate. It never grants
+staff automatic tenant data access or exposes standalone public registration.
+
+Keep `PLATFORM_ENABLED=false`, `ONBOARDING_ENABLED=false` and
+`ONBOARDING_DEVELOPMENT_PROOFS=false` until a separate review and validation.
+Only development/test environments can enable the complete bundle. Production
+mailbox verification/delivery, MFA and secure recovery remain release prerequisites.
+The private-file adapter simulates proof only; it does not verify mailbox ownership.
+See the [implementation guide](docs/phase10-implementation.md) for exact routes,
+permissions, request fields, private-file curl patterns and delivery/reissue semantics.
+
+Swagger source generation uses `sh scripts/generate-swagger.sh`; its separate
+baseline and platform artifacts preserve default documentation for 30 operations.
+The enabled development bundle adds its 18 operations and separate PlatformBearer
+Authorize entry in the same UI. No tests or application/Docker validation have been
+run for these new changes. New migrations were neither created nor applied.
+
+The stable v1.0.0 assignment baseline's CLI-only tenant provisioning caveat remains;
+conditional untested feature-branch HTTP code is not evidence of production readiness.

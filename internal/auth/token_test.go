@@ -8,7 +8,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-var testIdentity = Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222"}
+var testIdentity = Identity{UserID: "11111111-1111-4111-8111-111111111111", TenantID: "22222222-2222-4222-8222-222222222222", AuthEpoch: 1}
 
 func testTokens(t *testing.T) *Tokens {
 	t.Helper()
@@ -50,6 +50,16 @@ func TestTokenValidationRejectsInvalidClaimsAndSignatures(t *testing.T) {
 		{"missing subject", func(c jwt.MapClaims) { delete(c, "sub") }},
 		{"invalid subject", func(c jwt.MapClaims) { c["sub"] = "invalid" }},
 		{"missing tenant", func(c jwt.MapClaims) { delete(c, "tenant_id") }},
+		{"legacy epoch absent", func(c jwt.MapClaims) { delete(c, "authentication_epoch") }},
+		{"zero epoch", func(c jwt.MapClaims) { c["authentication_epoch"] = 0 }},
+		{"negative epoch", func(c jwt.MapClaims) { c["authentication_epoch"] = -1 }},
+		{"fractional epoch", func(c jwt.MapClaims) { c["authentication_epoch"] = 1.5 }},
+		{"missing version", func(c jwt.MapClaims) { delete(c, "token_version") }},
+		{"wrong version", func(c jwt.MapClaims) { c["token_version"] = 1 }},
+		{"wrong context", func(c jwt.MapClaims) { c["context"] = "platform" }},
+		{"missing audience", func(c jwt.MapClaims) { delete(c, "aud") }},
+		{"wrong audience", func(c jwt.MapClaims) { c["aud"] = "platform-control-api" }},
+		{"mixed audience", func(c jwt.MapClaims) { c["aud"] = []string{"tenant-api", "platform-control-api"} }},
 		{"invalid tenant", func(c jwt.MapClaims) { c["tenant_id"] = "not-a-uuid" }},
 		{"zero tenant", func(c jwt.MapClaims) { c["tenant_id"] = "00000000-0000-0000-0000-000000000000" }},
 		{"missing issuer", func(c jwt.MapClaims) { delete(c, "iss") }},
@@ -68,9 +78,11 @@ func TestTokenValidationRejectsInvalidClaimsAndSignatures(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			claims := jwt.MapClaims{"sub": testIdentity.UserID, "tenant_id": testIdentity.TenantID, "iss": "test-issuer", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(), "jti": "test-id"}
+			claims := jwt.MapClaims{"sub": testIdentity.UserID, "tenant_id": testIdentity.TenantID, "iss": "test-issuer", "iat": time.Now().Unix(), "exp": time.Now().Add(time.Minute).Unix(), "jti": "test-id", "aud": "tenant-api", "authentication_epoch": 1, "token_version": 2, "context": "tenant"}
 			tc.mutate(claims)
-			raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(tokens.secret)
+			token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+			token.Header["typ"] = "tenant-access+jwt"
+			raw, err := token.SignedString(tokens.secret)
 			if err != nil {
 				t.Fatal(err)
 			}

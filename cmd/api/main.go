@@ -22,7 +22,7 @@ import (
 
 // @title Multi-Tenant User Management API
 // @version 1.0.0
-// @description Source-backed documentation for 30 application operations. Protected operations require Authorize with Bearer <access JWT>. Tenant identity comes only from validated JWT context; client headers, query parameters and request bodies cannot select the authorization tenant. Permissions are evaluated within that tenant; cross-tenant target lookups return 404 after authorization. No public registration, HTTP tenant bootstrap or audit-log query endpoint exists. Management changes and audits commit together; successful login audits commit atomically with refresh sessions; invalid-credential failure audits remain anonymous and best effort. Body errors use 400, not 413/415. Database failures normally use sanitized 500; readiness uses 503. Router fallbacks use JSON 404/405. Swagger documentation routes are excluded from this inventory.
+// @description Default tenant/probe documentation covers 30 operations. The separately generated controlled-development platform/onboarding extension adds 18 operations only when the complete opt-in bundle is enabled. All new extension changes are untested. Production platform exposure remains refused pending MFA, recovery and verified recipient delivery. Protected operations require Authorize with Bearer <access JWT>. Tenant identity comes only from validated JWT context; client headers, query parameters and request bodies cannot select the authorization tenant. Permissions are evaluated within that tenant; cross-tenant target lookups return 404 after authorization. No standalone public registration exists. The default tenant bundle has no HTTP tenant creation or audit retrieval. Opt-in platform operations manage only tenant metadata/onboarding and platform audits, never tenant business data. Management changes and audits commit together; successful login audits commit atomically with refresh sessions; invalid-credential failure audits remain anonymous and best effort. Body errors use 400, not 413/415. Database failures normally use sanitized 500; readiness uses 503. Router fallbacks use JSON 404/405. Swagger documentation routes are excluded from this inventory.
 // @BasePath /
 // @x-supported-permissions ["tenant:read", "tenant:update", "tenant:status", "user:create", "user:read", "user:update", "user:delete", "membership:create", "membership:update", "membership:delete", "role:create", "role:read", "role:update", "role:delete", "role_permission:assign", "role_permission:remove", "user_role:assign", "user_role:remove", "permission:read", "user_permission:read"]
 // @securityDefinitions.apikey BearerAuth
@@ -44,7 +44,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	tokens, err := auth.NewTokens(cfg.JWTSecret, cfg.JWTIssuer, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
+	tokens, err := auth.NewTokensWithAudience(cfg.JWTSecret, cfg.JWTIssuer, cfg.JWTAudience, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	if err != nil {
 		return err
 	}
@@ -56,6 +56,9 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err := database.RequireAuthorizationSchema(ctx, pool, cfg.DBTimeout); err != nil {
 		return err
 	}
+	if err := database.RequireTenantEpochSchema(ctx, pool, cfg.DBTimeout); err != nil {
+		return err
+	}
 	service, err := auth.NewService(auth.NewRepository(pool), tokens, logger)
 	if err != nil {
 		return err
@@ -65,10 +68,19 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	tenantHandler := tenant.NewHandler(tenant.NewService(tenant.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	userHandler := user.NewHandler(user.NewService(user.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	rbacHandler := rbac.NewHandler(rbac.NewService(rbac.NewRepository(pool), policy), tokens, cfg.DBTimeout)
+	registrars := []server.Registrar{handler, tenantHandler, userHandler, rbacHandler, server.NewSwagger(cfg.SwaggerEnabled, cfg.PlatformEnabled)}
+	if cfg.PlatformEnabled {
+		bundle, closeBundle, err := platformBundle(ctx, cfg, pool)
+		if err != nil {
+			return err
+		}
+		defer closeBundle()
+		registrars = append(registrars, bundle)
+	}
 	gin.SetMode(gin.ReleaseMode)
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           server.NewRouter(pool, cfg.DBTimeout, logger, handler, tenantHandler, userHandler, rbacHandler, server.NewSwagger(cfg.SwaggerEnabled)),
+		Handler:           server.NewRouter(pool, cfg.DBTimeout, logger, registrars...),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      cfg.DBTimeout + 10*time.Second,

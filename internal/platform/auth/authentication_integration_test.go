@@ -339,7 +339,7 @@ func TestPostgresPlatformAuthentication(t *testing.T) {
 			t.Fatal("secret persisted in audit")
 		}
 		tenant, _ := tenantauth.NewTokens(strings.Repeat("t", 48), "tenant-test", time.Minute, time.Hour)
-		tp, _, _ := tenant.Issue(tenantauth.Identity{UserID: owner.ID, TenantID: id.SessionID})
+		tp, _, _ := tenant.Issue(tenantauth.Identity{UserID: owner.ID, TenantID: id.SessionID, AuthEpoch: 1})
 		if request("GET", "/write", "", tp.AccessToken) != 401 {
 			t.Fatal("tenant JWT crossed context")
 		}

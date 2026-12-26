@@ -22,26 +22,34 @@ func identityError(err error) error {
 	return err
 }
 
+// Epoch, activity, revision and (on misses) permissions come from one statement
+// snapshot. No locally cached revision/epoch can replace this authoritative read.
 func (p postgresPermissions) revision(ctx context.Context, id auth.Identity) (int64, error) {
-	var revision int64
-	err := p.db.QueryRow(ctx, `SELECT t.authorization_revision`+activeIdentity, id.TenantID, id.UserID).Scan(&revision)
-	return revision, identityError(err)
+	var revision, epoch int64
+	var active bool
+	err := p.db.QueryRow(ctx, `SELECT t.authorization_revision,t.authentication_epoch,(`+identityActive+`)`+identityRows, id.TenantID, id.UserID).Scan(&revision, &epoch, &active)
+	if err != nil {
+		return 0, identityError(err)
+	}
+	if err := auth.CheckEpoch(active, epoch, id.AuthEpoch); err != nil {
+		return 0, err
+	}
+	return revision, nil
 }
-
 func (p postgresPermissions) snapshot(ctx context.Context, id auth.Identity) (int64, permissionSet, error) {
-	var revision int64
+	var revision, epoch int64
+	var active bool
 	var actions []string
-	// One PostgreSQL statement snapshot contains both the authoritative revision
-	// and grants. A concurrent commit is either visible in both, or in neither.
-	// Do not label these grants with the revision from the earlier probe.
-	err := p.db.QueryRow(ctx, `SELECT t.authorization_revision, ARRAY(
- SELECT DISTINCT p.resource || '.' || p.action FROM user_roles ur
+	err := p.db.QueryRow(ctx, `SELECT t.authorization_revision,t.authentication_epoch,(`+identityActive+`),ARRAY(
+ SELECT DISTINCT p.resource||'.'||p.action FROM user_roles ur
  JOIN roles r ON r.tenant_id=ur.tenant_id AND r.id=ur.role_id
  JOIN role_permissions rp ON rp.tenant_id=r.tenant_id AND rp.role_id=r.id
- JOIN permissions p ON p.id=rp.permission_id
- WHERE ur.tenant_id=$1 AND ur.user_id=$2)`+activeIdentity, id.TenantID, id.UserID).Scan(&revision, &actions)
+ JOIN permissions p ON p.id=rp.permission_id WHERE ur.tenant_id=$1 AND ur.user_id=$2)`+identityRows, id.TenantID, id.UserID).Scan(&revision, &epoch, &active, &actions)
 	if err != nil {
 		return 0, 0, identityError(err)
+	}
+	if err := auth.CheckEpoch(active, epoch, id.AuthEpoch); err != nil {
+		return 0, 0, err
 	}
 	return revision, permissionsFromActions(actions), nil
 }
