@@ -690,9 +690,20 @@ paths:
             change. Authorization precedes target lookup and body validation.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -756,9 +767,20 @@ paths:
             serialization or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -828,9 +850,20 @@ paths:
             serialization or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -899,9 +932,20 @@ paths:
             serialization or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -937,9 +981,20 @@ paths:
             change. Authorization precedes target lookup and body validation.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -994,9 +1049,20 @@ paths:
             change. Authorization precedes target lookup and body validation.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1049,9 +1115,20 @@ paths:
             serialization or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1119,9 +1196,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1171,9 +1259,20 @@ paths:
             are indistinguishable from missing resources.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1241,9 +1340,20 @@ paths:
             retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1306,9 +1416,20 @@ paths:
             before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1360,9 +1481,20 @@ paths:
             are indistinguishable from missing resources.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1426,9 +1558,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1461,9 +1604,20 @@ paths:
             change. Authorization precedes target lookup and body validation.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1521,9 +1675,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1584,9 +1749,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1654,9 +1830,20 @@ paths:
             change. Authorization precedes target lookup and body validation.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1712,9 +1899,20 @@ paths:
             retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1785,9 +1983,20 @@ paths:
             constraint, serialization or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1837,9 +2046,20 @@ paths:
             are indistinguishable from missing resources.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1912,9 +2132,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -1968,9 +2199,20 @@ paths:
             are indistinguishable from missing resources.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -2024,9 +2266,20 @@ paths:
             are indistinguishable from missing resources.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -2085,9 +2338,20 @@ paths:
             before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:
@@ -2147,9 +2411,20 @@ paths:
             or deadlock conflict. Reread before retrying.
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
+        "429":
+          description: 'Only when tenant rate limiting is enabled: token exhaustion;
+            Retry-After is the computed ceiling in seconds. Admission uses the authenticated
+            tenant after RBAC.'
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
         "500":
           description: Sanitized internal/database failure; no driver details or credentials
             returned.
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "503":
+          description: 'Only when tenant rate limiting is enabled: quota storage or
+            bounded enforcement unavailable; no stale/default fallback on failure.'
           schema:
             $ref: '#/definitions/httpapi.ErrorResponse'
       security:

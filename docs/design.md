@@ -371,3 +371,12 @@ transaction/idempotency boundaries, conditional routes and production release ga
 Local checks are recorded in [stabilization](phase10-stabilization.md); they do not
 change the stable baseline, approve production deployment or confer platform access
 to tenant business data.
+
+Phase 11 implements a **default-off** tenant admission
+layer after JWT/RBAC. PostgreSQL stores authoritative rate/burst policies; local
+bounded token buckets enforce per-instance admission. Cleanup preserves token debt,
+policy versions reject known stale fills, and trusted operator writes are audited
+atomically. See [Phase 11 design](phase11-rate-limiting.md) for defaults, 429 retry
+semantics, memory/DB tradeoffs and the distributed/global quota limitations. No
+Phase 10 validation result is evidence for these new changes; see the separate
+[Phase 11 stabilization evidence](phase11-stabilization.md).

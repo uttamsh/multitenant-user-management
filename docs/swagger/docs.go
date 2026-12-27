@@ -215,8 +215,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -293,8 +305,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -375,8 +399,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -458,8 +494,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -507,8 +555,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -579,8 +639,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -649,8 +721,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -716,8 +800,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -796,8 +892,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -879,8 +987,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -949,8 +1069,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1029,8 +1161,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1109,8 +1253,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1155,8 +1311,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1225,8 +1393,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1297,8 +1477,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1385,8 +1577,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1455,8 +1659,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1522,8 +1738,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1602,8 +1830,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1685,8 +1925,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1755,8 +2007,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1825,8 +2089,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1902,8 +2178,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
@@ -1977,8 +2265,20 @@ const docTemplate = `{
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }
                     },
+                    "429": {
+                        "description": "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Sanitized internal/database failure; no driver details or credentials returned.",
+                        "schema": {
+                            "$ref": "#/definitions/httpapi.ErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure.",
                         "schema": {
                             "$ref": "#/definitions/httpapi.ErrorResponse"
                         }

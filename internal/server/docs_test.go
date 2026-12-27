@@ -356,3 +356,29 @@ func TestSwaggerMatchesDTOFields(t *testing.T) {
 		})
 	}
 }
+
+func TestSwaggerTenantRateLimitResponses(t *testing.T) {
+	doc := loadDocumentation(t)
+	protected := 0
+	for path, methods := range doc.Paths {
+		for method, op := range methods {
+			if !op.ActiveIdentity {
+				continue
+			}
+			protected++
+			for _, status := range []string{"429", "503"} {
+				response, ok := op.Responses[status].(map[string]any)
+				if !ok || !strings.Contains(response["description"].(string), "Only when tenant rate limiting is enabled") {
+					t.Errorf("%s %s missing conditional %s", method, path, status)
+				}
+			}
+			response, ok := op.Responses["429"].(map[string]any)
+			if ok && !strings.Contains(response["description"].(string), "Retry-After") {
+				t.Errorf("%s %s missing retry guidance", method, path)
+			}
+		}
+	}
+	if protected != 25 {
+		t.Fatalf("documented protected operations=%d want 25", protected)
+	}
+}

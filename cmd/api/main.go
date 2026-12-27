@@ -69,6 +69,15 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	userHandler := user.NewHandler(user.NewService(user.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	rbacHandler := rbac.NewHandler(rbac.NewService(rbac.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	registrars := []server.Registrar{handler, tenantHandler, userHandler, rbacHandler, server.NewSwagger(cfg.SwaggerEnabled, cfg.PlatformEnabled)}
+	if cfg.RateLimit.Enabled {
+		limiter, stopLimiter, err := tenantRateLimiter(ctx, cfg, pool, logger)
+		if err != nil {
+			return err
+		}
+		defer stopLimiter()
+		// The context hook must be installed before any routes are registered.
+		registrars = append([]server.Registrar{limiter}, registrars...)
+	}
 	if cfg.PlatformEnabled {
 		bundle, closeBundle, err := platformBundle(ctx, cfg, pool, logger)
 		if err != nil {

@@ -1077,3 +1077,54 @@ validation are not implied. No migration is added or applied by stabilization.
 
 The stable v1.0.0 assignment baseline's CLI-only tenant provisioning caveat remains;
 conditional development HTTP code is not evidence of production readiness.
+
+## Phase 11 tenant rate limiting
+
+The Phase 11 feature branch adds default-off per-tenant HTTP token buckets and
+persistent rate/burst configuration. Keep `TENANT_RATE_LIMIT_ENABLED=false` until
+operational enablement is approved. See the [Phase 11 design](docs/phase11-rate-limiting.md)
+and [stabilization evidence](docs/phase11-stabilization.md) for tests and limitations.
+
+When enabled, each authenticated tenant shares a bucket across its authorized
+tenant operations. Defaults are 600 requests/minute, burst 20; DB quota overrides
+are read on each admission. JWT/RBAC denials precede limiting. Client tenant headers,
+body/query fields and route selectors never determine the admission tenant.
+Token exhaustion returns the existing JSON error shape with HTTP 429 and a computed,
+whole-second `Retry-After`. Storage/capacity errors fail closed with 503; a missing
+quota row receives finite defaults. Public auth/probes, platform and invitation
+routes remain outside this feature; existing abuse controls are preserved.
+
+Migration 007 is additive and remains unapplied to development `public`. It is required only for feature enablement
+or the explicit quota operator command; no automatic migration or quota backfill
+runs at startup. Apply missing prerequisites only after operator approval. Existing
+platform recipient-verification/MFA/recovery and tenant epoch cutover gates remain.
+
+Operator examples below are **not executed** and refer to a placeholder UUID.
+Use the existing private environment configuration. Writes require an explicit
+approval flag, operator provenance and the exact version from the latest get;
+version zero means insert-only. Reset writes current finite defaults as a new
+version; it does not delete policy history or reset local token balances.
+
+```sh
+go run ./cmd/tenant-quota get --tenant-id '<tenant-uuid>'
+go run ./cmd/tenant-quota set --tenant-id '<tenant-uuid>' \
+  --requests-per-minute 600 --burst 20 --enabled=true \
+  --approved --operator-ref '<operator-reference>' --expected-version 0
+go run ./cmd/tenant-quota reset --tenant-id '<tenant-uuid>' \
+  --approved --operator-ref '<operator-reference>' --expected-version '<latest-version>'
+```
+
+Changes and tenant/platform audit entries commit in one tenant-locked transaction.
+No new HTTP management or public metrics route is registered. Periodic structured
+logs contain aggregate admission counters and bounded bucket/eviction gauges;
+rate-limit warnings are sampled and omit tokens, credentials and raw request data.
+
+Memory is bounded; cleanup evicts only inactive, fully refilled buckets. Counters
+are per process: N instances can admit approximately N times the configured rate
+and burst, and process restart can restore a full burst. This is not a distributed
+hard quota or daily/monthly usage ledger. No Redis or new dependency is introduced.
+Baseline Docker Compose does not enable or forward these feature options; controlled
+host development can use `.env` after approved migration/review. Local validation
+uses disposable schemas only; no development migration, container change or
+deployment is performed. The integration gate requires all eleven suites, including
+`TestPostgresTenantRateLimit`, and rejects required-suite or child skips.

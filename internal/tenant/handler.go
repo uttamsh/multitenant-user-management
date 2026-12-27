@@ -36,6 +36,8 @@ func (h *Handler) Register(r *gin.Engine) {
 // @Failure 401 {object} httpapi.ErrorResponse "Missing/invalid bearer JWT, or invalid login/refresh credentials. Authentication failures do not disclose account existence."
 // @Failure 403 {object} httpapi.ErrorResponse "Valid JWT but insufficient permission, inactive tenant/membership, removed membership, deleted actor, or forbidden delegation/credential change. Authorization precedes target lookup and body validation."
 // @Failure 500 {object} httpapi.ErrorResponse "Sanitized internal/database failure; no driver details or credentials returned."
+// @Failure 429 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC."
+// @Failure 503 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure."
 // @Router /api/v1/tenant [get]
 func (h *Handler) get(c *gin.Context) {
 	v, err := h.service.Get(c.Request.Context(), httpapi.Identity(c))
@@ -59,6 +61,8 @@ func (h *Handler) get(c *gin.Context) {
 // @Failure 403 {object} httpapi.ErrorResponse "Valid JWT but insufficient permission, inactive tenant/membership, removed membership, deleted actor, or forbidden delegation/credential change. Authorization precedes target lookup and body validation."
 // @Failure 409 {object} httpapi.ErrorResponse "Stale tenant expected_updated_at. Database constraint, serialization or deadlock conflict. Reread before retrying."
 // @Failure 500 {object} httpapi.ErrorResponse "Sanitized internal/database failure; no driver details or credentials returned."
+// @Failure 429 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC."
+// @Failure 503 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure."
 // @Router /api/v1/tenant [patch]
 func (h *Handler) update(c *gin.Context) {
 	var req UpdateRequest
@@ -86,6 +90,8 @@ func (h *Handler) update(c *gin.Context) {
 // @Failure 403 {object} httpapi.ErrorResponse "Valid JWT but insufficient permission, inactive tenant/membership, removed membership, deleted actor, or forbidden delegation/credential change. Authorization precedes target lookup and body validation."
 // @Failure 409 {object} httpapi.ErrorResponse "Stale tenant expected_updated_at. Database constraint, serialization or deadlock conflict. Reread before retrying."
 // @Failure 500 {object} httpapi.ErrorResponse "Sanitized internal/database failure; no driver details or credentials returned."
+// @Failure 429 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: token exhaustion; Retry-After is the computed ceiling in seconds. Admission uses the authenticated tenant after RBAC."
+// @Failure 503 {object} httpapi.ErrorResponse "Only when tenant rate limiting is enabled: quota storage or bounded enforcement unavailable; no stale/default fallback on failure."
 // @Router /api/v1/tenant/status [patch]
 func (h *Handler) status(c *gin.Context) {
 	var req StatusRequest

@@ -12,7 +12,8 @@ type Service struct{ repo *Repository }
 func NewService(r *Repository) *Service { return &Service{r} }
 
 var actions = map[string]bool{
-	"platform.bootstrap": true, "platform.user.create": true, "platform.user.status": true, "platform.user_role.assign": true, "platform.user_role.remove": true,
+	"platform.tenant.rate_limit.configure": true,
+	"platform.bootstrap":                   true, "platform.user.create": true, "platform.user.status": true, "platform.user_role.assign": true, "platform.user_role.remove": true,
 	"platform.auth.login.success": true, "platform.auth.login.failure": true, "platform.auth.logout": true, "platform.auth.refresh": true, "platform.auth.refresh_replay": true,
 	"platform.tenant.create": true, "platform.tenant.update": true, "platform.tenant.suspend": true, "platform.tenant.reactivate": true, "platform.tenant.activate": true,
 	"platform.role.create": true, "platform.permission.create": true, "platform.role_permission.assign": true, "platform.invitation.issue": true, "platform.invitation.reissue": true, "platform.invitation.revoke": true, "platform.invitation.delivery": true,

@@ -17,6 +17,7 @@ type Config struct {
 	AppEnv          string
 	SwaggerEnabled  bool
 	PlatformEnabled bool
+	RateLimit       TenantRateLimit
 	HTTPAddr        string
 	DatabaseURL     string
 	DBMaxConns      int32
@@ -69,6 +70,9 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("SWAGGER_ENABLED must be a boolean")
 	}
 	c.SwaggerEnabled = enabled
+	if c.RateLimit, err = loadTenantRateLimit(); err != nil {
+		return Config{}, err
+	}
 	if _, _, err := net.SplitHostPort(c.HTTPAddr); err != nil {
 		return Config{}, fmt.Errorf("HTTP_ADDR must be a host:port address")
 	}

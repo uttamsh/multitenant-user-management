@@ -94,7 +94,9 @@ func isolatedDatabase(t *testing.T, ctx context.Context) *pgxpool.Pool {
 
 func TestPostgresPhase3(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	// Keep the shared suite deadline bounded while allowing bcrypt instrumentation
+	// overhead under the race detector on constrained development machines.
+	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
 	pool := isolatedDatabase(t, ctx)
 	tr := tenant.NewRepository(pool)

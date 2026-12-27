@@ -64,6 +64,23 @@ func Require(policy access.Policy, action string) gin.HandlerFunc {
 			return
 		}
 		c.Request = c.Request.WithContext(access.Bind(c.Request.Context(), policy, action))
+		if gate, ok := c.Request.Context().Value(tenantGateKey{}).(TenantRequestGate); ok && !gate.Enforce(c) {
+			return
+		}
+		c.Next()
+	}
+}
+
+// TenantRequestGate is an optional post-authorization admission boundary. Its
+// implementation must derive identity from authenticated context, not selectors.
+type TenantRequestGate interface{ Enforce(*gin.Context) bool }
+type tenantGateKey struct{}
+
+func WithTenantRequestGate(gate TenantRequestGate) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if gate != nil {
+			c.Request = c.Request.WithContext(context.WithValue(c.Request.Context(), tenantGateKey{}, gate))
+		}
 		c.Next()
 	}
 }
