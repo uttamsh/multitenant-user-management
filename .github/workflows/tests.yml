@@ -54,6 +54,16 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      # pgcrypto is database-wide: parallel schema migrations must not race to
+      # create it or place it in a test-owned schema that cleanup later drops.
+      # This targets only the disposable PostgreSQL service, never development.
+      - name: Initialize shared test database extension
+        env:
+          PGPASSWORD: ci-only-password
+        run: >-
+          psql -X -h 127.0.0.1 -U ci -d multitenant_test
+          -v ON_ERROR_STOP=1
+          -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;'
       - name: PostgreSQL coverage (missing configuration or skips fail)
         run: python3 scripts/run-integration-tests.py
       - name: PostgreSQL race tests (required suites checked again)

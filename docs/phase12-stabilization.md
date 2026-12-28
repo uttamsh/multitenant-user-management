@@ -139,3 +139,64 @@ container was recreated. Platform/onboarding and rate limiting remain disabled.
 See [development cutover](development-cutover.md) for actual statuses, private
 backup checksum, fixture retirement and verification limitations. No commit,
 push or production deployment was performed.
+
+
+## Hosted CI shared-extension correction
+
+The initial [hosted run 52358878378](https://github.com/uttamsh/multitenant-user-management/actions/runs/52358878378)
+for commit `974458620e700694963c457205d8d4e59c9bc1fe` passed its unit job but
+failed `TestPostgresPlatformOnboarding` during `onboardingDatabase` setup
+(`platform_integration_test.go:167`, SQLSTATE 23505). The PostgreSQL race step
+was skipped after that failure. GitHub's anonymous job-log endpoint returned 403;
+the public integration log artifact was retrieved through nightly.link and its
+SHA-256 verified against GitHub's artifact metadata. It identifies this exact
+failed suite, rather than an observability assertion failure.
+
+A fresh disposable database reproduced the same failure deterministically: one
+session held an uncommitted `CREATE EXTENSION pgcrypto`, while the unchanged
+onboarding suite reached migration 001 in another session. Committing the first
+session caused the suite's `CREATE EXTENSION IF NOT EXISTS` to fail with 23505.
+`IF NOT EXISTS` does not serialize concurrent database-wide extension creation.
+Previously used local databases already had the extension, masking this race.
+Installing it in a test-owned schema also risks removal during that suite's cleanup.
+
+The minimal fix is a fail-fast workflow step installing `pgcrypto WITH SCHEMA
+public` in the disposable CI service database before parallel suites begin. It
+uses `psql -X -v ON_ERROR_STOP=1` and CI-only credentials. No application code,
+applied migration, assertion, required-suite list or skip gate changes. It never
+connects to development. Fresh external test databases likewise need this shared
+prerequisite before concurrent schema migrations; this workflow fix does not
+alter direct `go test` fixture initialization outside CI.
+
+The previously failing complete onboarding suite passed with this prerequisite.
+Workflow YAML parsed and its setup ordering was checked. All ten Python runner
+contract tests passed. Final local results follow; replacement hosted CI must be verified separately
+for the exact fix commit before any merge.
+
+
+Local correction validation used `GOMAXPROCS=2 GOFLAGS=-p=1 CGO_ENABLED=1`,
+all five test URLs pointed privately at one newly created disposable database,
+and individual suites created/removed their own schemas. Optional telemetry
+switches were explicitly false in the test subprocess environment; observability
+tests enable their own instrumentation. The first coverage attempt exposed the
+CLI test inheriting container-only observability configuration from local .env;
+its targeted rerun passed after environment isolation. The live .env and running
+services were not changed. This was distinct from the hosted extension race.
+
+| Correction check | Actual result |
+| --- | --- |
+| Deterministic extension race, unchanged onboarding suite | Reproduced original 23505 setup failure |
+| Complete onboarding suite with shared extension prerequisite | PASS |
+| Targeted CLI regression after test-environment isolation | PASS |
+| Python integration-runner contract tests | PASS, 10 tests |
+| Workflow YAML parsing and prerequisite ordering | PASS |
+| Mandatory PostgreSQL integration coverage runner | PASS, 12/12 suites, no required skips |
+| Mandatory integration-enabled race runner | PASS, 12/12 suites, no required skips |
+| Disposable schemas/database cleanup | Verified |
+| Development schema/data and existing service identity/config fingerprints | Unchanged |
+| git diff --check | PASS |
+
+No new migration, application code, dependency or runtime configuration change
+was required. Main and v1.0.0 remain preserved. Hosted CI failure logs and local
+reproduction/coverage/race diagnostics stay private and ignored; no credentials,
+backup contents, local connection strings or operational identifiers are published.
