@@ -380,3 +380,12 @@ atomically. See [Phase 11 design](phase11-rate-limiting.md) for defaults, 429 re
 semantics, memory/DB tradeoffs and the distributed/global quota limitations. No
 Phase 10 validation result is evidence for these new changes; see the separate
 [Phase 11 stabilization evidence](phase11-stabilization.md).
+
+Phase 12 adds a **default-off** observability runtime: bounded Prometheus
+labels, a separately authenticated metrics listener, aggregate pool/cache/limiter
+snapshots, sampled OTLP/HTTP server spans and privacy-conscious request correlation.
+Application routes and security contexts are unchanged. Monitoring services require
+an explicit Compose override/profile. See [Phase 12 design](phase12-observability.md)
+for exposure, trusted-peer propagation, safe service/database spans, sampling/drop
+behavior and limits. See [stabilization evidence](phase12-stabilization.md) for
+actual checks; production enablement remains a separate decision.

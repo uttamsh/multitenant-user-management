@@ -2,6 +2,7 @@ package tenant
 
 import (
 	"context"
+	"github.com/uttam/multitenant-user-management/internal/telemetry"
 	"strings"
 
 	"github.com/uttam/multitenant-user-management/internal/access"
@@ -26,6 +27,8 @@ func NewService(repo Repository, policy access.Policy) *Service {
 
 // Provision is for the explicit administrative CLI only; no HTTP route calls it.
 func (s *Service) Provision(ctx context.Context, req CreateRequest) (Tenant, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "tenant.provision")
+	defer finishSpan()
 	req, err := NormalizeCreate(req)
 	if err != nil {
 		return Tenant{}, err
@@ -42,6 +45,8 @@ func NormalizeCreate(req CreateRequest) (CreateRequest, error) {
 }
 func validName(name string) bool { return provisioning.ValidName(name) }
 func (s *Service) Get(ctx context.Context, id auth.Identity) (Tenant, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "tenant.get")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "tenant.read"); err != nil {
 		return Tenant{}, err
 	}
@@ -49,6 +54,8 @@ func (s *Service) Get(ctx context.Context, id auth.Identity) (Tenant, error) {
 	return s.repo.Get(ctx, id)
 }
 func (s *Service) Update(ctx context.Context, id auth.Identity, req UpdateRequest) (Tenant, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "tenant.update")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "tenant.update"); err != nil {
 		return Tenant{}, err
 	}
@@ -60,6 +67,8 @@ func (s *Service) Update(ctx context.Context, id auth.Identity, req UpdateReques
 	return s.repo.Update(ctx, id, req)
 }
 func (s *Service) SetStatus(ctx context.Context, id auth.Identity, req StatusRequest) (Tenant, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "tenant.setstatus")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "tenant.status"); err != nil {
 		return Tenant{}, err
 	}

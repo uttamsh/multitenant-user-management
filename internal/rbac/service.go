@@ -3,6 +3,7 @@ package rbac
 import (
 	"context"
 	"encoding/hex"
+	"github.com/uttam/multitenant-user-management/internal/telemetry"
 	"strings"
 	"unicode/utf8"
 
@@ -27,6 +28,8 @@ func validRole(req CreateRoleRequest) bool {
 }
 func validVersion(v string) bool { b, err := hex.DecodeString(v); return err == nil && len(b) == 32 }
 func (s *Service) CreateRole(ctx context.Context, id auth.Identity, req CreateRoleRequest) (Role, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.createrole")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.create")
 	if err != nil {
 		return Role{}, err
@@ -39,6 +42,8 @@ func (s *Service) CreateRole(ctx context.Context, id auth.Identity, req CreateRo
 	return s.repo.CreateRole(ctx, id, req)
 }
 func (s *Service) ListRoles(ctx context.Context, id auth.Identity, page, size int) (RolePage, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.listroles")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.read")
 	if err != nil {
 		return RolePage{}, err
@@ -49,6 +54,8 @@ func (s *Service) ListRoles(ctx context.Context, id auth.Identity, page, size in
 	return s.repo.ListRoles(ctx, id, page, size)
 }
 func (s *Service) GetRole(ctx context.Context, id auth.Identity, roleID string) (Role, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.getrole")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.read")
 	if err != nil {
 		return Role{}, err
@@ -59,6 +66,8 @@ func (s *Service) GetRole(ctx context.Context, id auth.Identity, roleID string) 
 	return s.repo.GetRole(ctx, id, roleID)
 }
 func (s *Service) UpdateRole(ctx context.Context, id auth.Identity, roleID string, req UpdateRoleRequest) (Role, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.updaterole")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.update")
 	if err != nil {
 		return Role{}, err
@@ -71,6 +80,8 @@ func (s *Service) UpdateRole(ctx context.Context, id auth.Identity, roleID strin
 	return s.repo.UpdateRole(ctx, id, roleID, req)
 }
 func (s *Service) DeleteRole(ctx context.Context, id auth.Identity, roleID string, req DeleteRoleRequest) error {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.deleterole")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.delete")
 	if err != nil {
 		return err
@@ -81,6 +92,8 @@ func (s *Service) DeleteRole(ctx context.Context, id auth.Identity, roleID strin
 	return s.repo.DeleteRole(ctx, id, roleID, req)
 }
 func (s *Service) Catalog(ctx context.Context, id auth.Identity) ([]Permission, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.catalog")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "permission.read")
 	if err != nil {
 		return nil, err
@@ -88,6 +101,8 @@ func (s *Service) Catalog(ctx context.Context, id auth.Identity) ([]Permission, 
 	return s.repo.Catalog(ctx, id)
 }
 func (s *Service) RolePermissions(ctx context.Context, id auth.Identity, roleID string) ([]Permission, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.rolepermissions")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "role.read")
 	if err != nil {
 		return nil, err
@@ -98,6 +113,8 @@ func (s *Service) RolePermissions(ctx context.Context, id auth.Identity, roleID 
 	return s.repo.RolePermissions(ctx, id, roleID)
 }
 func (s *Service) ChangePermission(ctx context.Context, id auth.Identity, roleID string, req PermissionRequest, assign bool) error {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.changepermission")
+	defer finishSpan()
 	action := "role_permission.remove"
 	if assign {
 		action = "role_permission.assign"
@@ -112,6 +129,8 @@ func (s *Service) ChangePermission(ctx context.Context, id auth.Identity, roleID
 	return s.repo.ChangePermission(ctx, id, roleID, req, assign)
 }
 func (s *Service) UserRoles(ctx context.Context, id auth.Identity, userID string) ([]Role, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.userroles")
+	defer finishSpan()
 	ctx, err := s.authorize(ctx, id, "user_permission.read")
 	if err != nil {
 		return nil, err
@@ -122,6 +141,8 @@ func (s *Service) UserRoles(ctx context.Context, id auth.Identity, userID string
 	return s.repo.UserRoles(ctx, id, userID)
 }
 func (s *Service) ChangeUserRole(ctx context.Context, id auth.Identity, userID, roleID string, assign bool) error {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.changeuserrole")
+	defer finishSpan()
 	action := "user_role.remove"
 	if assign {
 		action = "user_role.assign"
@@ -136,6 +157,8 @@ func (s *Service) ChangeUserRole(ctx context.Context, id auth.Identity, userID, 
 	return s.repo.ChangeUserRole(ctx, id, userID, roleID, assign)
 }
 func (s *Service) Effective(ctx context.Context, id auth.Identity, userID string, self bool) ([]Permission, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "rbac.effective")
+	defer finishSpan()
 	action := "user_permission.read"
 	if self {
 		action = "identity.active"

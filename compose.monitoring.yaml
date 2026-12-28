@@ -1,0 +1,109 @@
+# Explicit development override, never loaded by baseline `docker compose up`.
+# Select this file AND --profile monitoring after separate runtime approval.
+services:
+  api:
+    environment:
+      OBSERVABILITY_ENABLED: ${OBSERVABILITY_ENABLED:-false}
+      OBS_METRICS_ENABLED: ${OBS_METRICS_ENABLED:-false}
+      OBS_METRICS_ADDR: "0.0.0.0:9091"
+      OBS_METRICS_ALLOW_REMOTE: "true"
+      OBS_METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      OBS_TRACING_ENABLED: ${OBS_TRACING_ENABLED:-false}
+      OBS_TRACE_ENDPOINT: ${OBS_TRACE_ENDPOINT:-http://tempo:4318/v1/traces}
+      OBS_TRACE_SAMPLE_RATIO: ${OBS_TRACE_SAMPLE_RATIO:-0.05}
+    secrets:
+      - metrics_token
+    networks:
+      - default
+      - monitoring
+    # No host mapping for metrics: only the isolated monitoring network scrapes.
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+      - --web.listen-address=0.0.0.0:9090
+      - --query.max-concurrency=4
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-19090}:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - observability_prometheus:/prometheus
+    secrets:
+      - metrics_token
+    networks: [monitoring, monitoring_ui]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: "0.5"
+
+  tempo:
+    image: grafana/tempo:2.8.2
+    profiles: [monitoring]
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./monitoring/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - observability_tempo:/var/tempo
+    networks: [monitoring]
+    # OTLP and query ports have no host mapping; Grafana uses the private network.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: "0.5"
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-operator}
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_LOG_LEVEL: warn
+    secrets:
+      - grafana_admin_password
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-13000}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources/datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./monitoring/grafana/provisioning/dashboards/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - observability_grafana:/var/lib/grafana
+    networks: [monitoring, monitoring_ui]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    cpus: "0.5"
+
+secrets:
+  metrics_token:
+    file: ${OBS_METRICS_SECRET_FILE:?Select a private metrics credential file for the monitoring override}
+  grafana_admin_password:
+    file: ${GRAFANA_ADMIN_PASSWORD_FILE:?Select a private Grafana password file for the monitoring override}
+
+networks:
+  monitoring:
+    internal: true
+  # A separate bridge supports localhost-published UI ports on Docker engines
+  # that do not publish ports for internal-only networks. No API/DB joins it.
+  monitoring_ui: {}
+
+volumes:
+  observability_prometheus:
+  observability_tempo:
+  observability_grafana:

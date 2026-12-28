@@ -90,5 +90,12 @@ class IntegrationGateTests(unittest.TestCase):
         self.assertEqual(self.invoke(missing), (1, True))
         self.assertEqual(self.invoke(self.passed() + [{'Package': suite[0], 'Test': suite[1] + '/rollback', 'Action': 'skip'}]), (1, True))
 
+    def test_observability_is_mandatory(self):
+        suite = (runner.MODULE + '/internal/observability', 'TestPostgresObservability')
+        self.assertIn(suite, runner.REQUIRED)
+        missing = [e for e in self.passed() if (e['Package'], e['Test']) != suite]
+        self.assertEqual(self.invoke(missing), (1, True))
+        self.assertEqual(self.invoke(self.passed() + [{'Package': suite[0], 'Test': suite[1] + '/pool', 'Action': 'skip'}]), (1, True))
+
 if __name__ == '__main__':
     unittest.main()

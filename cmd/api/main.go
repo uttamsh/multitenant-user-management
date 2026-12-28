@@ -14,6 +14,8 @@ import (
 	"github.com/uttam/multitenant-user-management/internal/auth"
 	"github.com/uttam/multitenant-user-management/internal/config"
 	"github.com/uttam/multitenant-user-management/internal/database"
+	"github.com/uttam/multitenant-user-management/internal/observability"
+	"github.com/uttam/multitenant-user-management/internal/ratelimit"
 	"github.com/uttam/multitenant-user-management/internal/rbac"
 	"github.com/uttam/multitenant-user-management/internal/server"
 	"github.com/uttam/multitenant-user-management/internal/tenant"
@@ -48,7 +50,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	pool, err := database.Open(ctx, cfg.DatabaseURL, cfg.DBMaxConns, cfg.DBTimeout)
+	rateMetrics := &ratelimit.Metrics{}
+	telemetry, err := observability.New(ctx, cfg.Observability, nil, nil, rateMetrics, cfg.RateLimit.Enabled, logger)
+	if err != nil {
+		return err
+	}
+	defer shutdownTelemetry(logger, telemetry.Shutdown)
+	pool, err := database.Open(ctx, cfg.DatabaseURL, cfg.DBMaxConns, cfg.DBTimeout, telemetry.QueryTracer())
 	if err != nil {
 		return err
 	}
@@ -65,12 +73,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	handler := auth.NewHandler(service, cfg.DBTimeout, logger)
 	policy := rbac.NewPolicy(pool)
+	telemetry.BindSources(pool, policy, rateMetrics)
 	tenantHandler := tenant.NewHandler(tenant.NewService(tenant.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	userHandler := user.NewHandler(user.NewService(user.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	rbacHandler := rbac.NewHandler(rbac.NewService(rbac.NewRepository(pool), policy), tokens, cfg.DBTimeout)
 	registrars := []server.Registrar{handler, tenantHandler, userHandler, rbacHandler, server.NewSwagger(cfg.SwaggerEnabled, cfg.PlatformEnabled)}
 	if cfg.RateLimit.Enabled {
-		limiter, stopLimiter, err := tenantRateLimiter(ctx, cfg, pool, logger)
+		limiter, stopLimiter, err := tenantRateLimiter(ctx, cfg, pool, logger, rateMetrics)
 		if err != nil {
 			return err
 		}
@@ -86,10 +95,18 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		defer closeBundle()
 		registrars = append(registrars, bundle)
 	}
+	// Install telemetry before all application routes; the metrics listener is
+	// separate and never appears in tenant/platform Swagger or authorization.
+	registrars = append([]server.Registrar{telemetry}, registrars...)
+	metricsErr, stopMetrics, err := telemetry.StartMetrics(cfg.JWTSecret, os.Getenv("PLATFORM_JWT_SECRET"))
+	if err != nil {
+		return err
+	}
+	defer shutdownTelemetry(logger, stopMetrics)
 	gin.SetMode(gin.ReleaseMode)
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
-		Handler:           server.NewRouter(pool, cfg.DBTimeout, logger, registrars...),
+		Handler:           telemetry.Wrap(server.NewRouter(pool, cfg.DBTimeout, logger, registrars...)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      cfg.DBTimeout + 10*time.Second,
@@ -101,12 +118,16 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		logger.Info("starting HTTP server", "address", cfg.HTTPAddr)
 		serveErr <- srv.ListenAndServe()
 	}()
+	var failure error
 	select {
 	case err := <-serveErr:
 		if errors.Is(err, http.ErrServerClosed) {
 			return nil
 		}
 		return err
+	case <-metricsErr:
+		failure = errors.New("metrics listener stopped unexpectedly")
+		logger.Error("metrics listener stopped; shutting down API")
 	case <-ctx.Done():
 		logger.Info("shutting down HTTP server")
 	}
@@ -116,5 +137,14 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		_ = srv.Close()
 		return err
 	}
-	return nil
+	return failure
+}
+
+// Export is best effort and bounded; shutdown errors never serialize endpoints.
+func shutdownTelemetry(logger *slog.Logger, stop func(context.Context) error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := stop(ctx); err != nil {
+		logger.Warn("observability shutdown incomplete")
+	}
 }

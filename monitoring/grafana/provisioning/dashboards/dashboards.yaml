@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: multitenant-api
+    orgId: 1
+    folder: Multi-Tenant API
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

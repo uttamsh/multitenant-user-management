@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"github.com/uttam/multitenant-user-management/internal/telemetry"
 	"net/mail"
 	"strings"
 	"unicode/utf8"
@@ -36,6 +37,8 @@ func validName(name string) bool {
 }
 func validPassword(password string) bool { return len(password) >= 12 && len(password) <= 72 }
 func (s *Service) Create(ctx context.Context, id auth.Identity, req CreateRequest) (User, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.create")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "user.create"); err != nil {
 		return User{}, err
 	}
@@ -53,6 +56,8 @@ func (s *Service) Create(ctx context.Context, id auth.Identity, req CreateReques
 	return s.repo.Create(ctx, id, req, string(hash))
 }
 func (s *Service) List(ctx context.Context, id auth.Identity, q ListQuery) (Page, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.list")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "user.read"); err != nil {
 		return Page{}, err
 	}
@@ -64,6 +69,8 @@ func (s *Service) List(ctx context.Context, id auth.Identity, q ListQuery) (Page
 	return s.repo.List(ctx, id, q)
 }
 func (s *Service) Get(ctx context.Context, id auth.Identity, userID string) (User, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.get")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "user.read"); err != nil {
 		return User{}, err
 	}
@@ -74,6 +81,8 @@ func (s *Service) Get(ctx context.Context, id auth.Identity, userID string) (Use
 	return s.repo.Get(ctx, id, userID)
 }
 func (s *Service) Update(ctx context.Context, id auth.Identity, userID string, req UpdateRequest) (User, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.update")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "user.update"); err != nil {
 		return User{}, err
 	}
@@ -111,6 +120,8 @@ func (s *Service) Update(ctx context.Context, id auth.Identity, userID string, r
 	return s.repo.Update(ctx, id, userID, req, hash)
 }
 func (s *Service) SoftDelete(ctx context.Context, id auth.Identity, userID string, req VersionRequest) error {
+	ctx, finishSpan := telemetry.Start(ctx, "user.softdelete")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "user.delete"); err != nil {
 		return err
 	}
@@ -121,6 +132,8 @@ func (s *Service) SoftDelete(ctx context.Context, id auth.Identity, userID strin
 	return s.repo.SoftDelete(ctx, id, userID, req)
 }
 func (s *Service) AddMembership(ctx context.Context, id auth.Identity, req MembershipRequest) (Membership, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.addmembership")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "membership.create"); err != nil {
 		return Membership{}, err
 	}
@@ -131,6 +144,8 @@ func (s *Service) AddMembership(ctx context.Context, id auth.Identity, req Membe
 	return s.repo.AddMembership(ctx, id, req)
 }
 func (s *Service) SetMembershipStatus(ctx context.Context, id auth.Identity, userID string, req MembershipStatusRequest) (Membership, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "user.setmembershipstatus")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "membership.update"); err != nil {
 		return Membership{}, err
 	}
@@ -141,6 +156,8 @@ func (s *Service) SetMembershipStatus(ctx context.Context, id auth.Identity, use
 	return s.repo.SetMembershipStatus(ctx, id, userID, req)
 }
 func (s *Service) RemoveMembership(ctx context.Context, id auth.Identity, userID string, req VersionRequest) error {
+	ctx, finishSpan := telemetry.Start(ctx, "user.removemembership")
+	defer finishSpan()
 	if err := access.Check(ctx, s.policy, id, "membership.delete"); err != nil {
 		return err
 	}

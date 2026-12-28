@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"github.com/uttam/multitenant-user-management/internal/telemetry"
 	"log/slog"
 	"strings"
 	"time"
@@ -31,6 +32,8 @@ func VerifyPassword(hash, password string) bool {
 }
 
 func (s *Service) Login(ctx context.Context, req LoginRequest) (TokenPair, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "auth.login")
+	defer finishSpan()
 	// PostgreSQL LOWER on both operands matches users_email_unique semantics.
 	credentials, err := s.repo.FindCredentials(ctx, strings.TrimSpace(req.Email), strings.TrimSpace(req.TenantCode))
 	if err != nil {
@@ -62,6 +65,8 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (TokenPair, error
 }
 
 func (s *Service) Refresh(ctx context.Context, raw string) (TokenPair, error) {
+	ctx, finishSpan := telemetry.Start(ctx, "auth.refresh")
+	defer finishSpan()
 	if !validRefresh(raw) {
 		return TokenPair{}, ErrUnauthorized
 	}
@@ -79,6 +84,8 @@ func (s *Service) Refresh(ctx context.Context, raw string) (TokenPair, error) {
 }
 
 func (s *Service) Logout(ctx context.Context, raw string) error {
+	ctx, finishSpan := telemetry.Start(ctx, "auth.logout")
+	defer finishSpan()
 	if !validRefresh(raw) {
 		return ErrUnauthorized
 	}

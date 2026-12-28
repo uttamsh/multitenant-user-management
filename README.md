@@ -1128,3 +1128,30 @@ host development can use `.env` after approved migration/review. Local validatio
 uses disposable schemas only; no development migration, container change or
 deployment is performed. The integration gate requires all eleven suites, including
 `TestPostgresTenantRateLimit`, and rejects required-suite or child skips.
+
+## Phase 12 observability
+
+Opt-in Prometheus metrics, HTTP traces/log correlation and development dashboards
+are implemented on `feature/phase-12-observability`. All switches default false;
+see [stabilization evidence](docs/phase12-stabilization.md) for actual checks and
+limitations. See the
+[Phase 12 design and setup](docs/phase12-observability.md) for configuration,
+security boundaries, optional Compose services and limitations.
+
+Protected `GET /metrics` uses a separate listener (`127.0.0.1:9091` by default) and
+an independent private-file bearer credential, never a tenant/platform JWT. Metrics
+use fixed labels and route templates, with no tenant/user identifiers or personal
+data. Pool, permission-cache and existing limiter snapshots are aggregate-only.
+OTLP/HTTP export requires explicit enablement/endpoint; default sampling is 5%.
+Logs use server request IDs and available trace/span IDs. Incoming request IDs
+are ignored; remote trace parents require explicitly configured trusted socket
+peer CIDRs. Service/database spans omit arguments, SQL and identifiers.
+
+The explicit `compose.monitoring.yaml` override plus `--profile monitoring` provides
+Prometheus (localhost:19090), Grafana (localhost:13000) and private Tempo. It requires
+private secret-file paths; it does not change baseline Compose startup. Selecting
+it may recreate the API and still requires approval. Plaintext OTLP is restricted
+to development/test. The initial stabilization used isolated resources. A later
+explicitly approved [development cutover](docs/development-cutover.md) enabled
+local monitoring; repository defaults remain disabled. Production deployment is
+not covered by those results.

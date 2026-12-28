@@ -30,12 +30,9 @@ func RequestLogger(logger *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		start := time.Now()
 		c.Next()
-		logger.Info("http request",
-			"method", c.Request.Method,
-			"path", c.Request.URL.Path,
-			"status", c.Writer.Status(),
-			"duration", time.Since(start),
-		)
+		attrs := []slog.Attr{slog.String("method", SafeMethod(c.Request.Method)), slog.String("path", Route(c)), slog.Int("status", c.Writer.Status()), slog.Duration("duration", time.Since(start))}
+		attrs = append(attrs, LogCorrelation(c.Request.Context())...)
+		logger.LogAttrs(c.Request.Context(), slog.LevelInfo, "http request", attrs...)
 	}
 }
 
@@ -44,7 +41,9 @@ func Recovery(logger *slog.Logger) gin.HandlerFunc {
 		defer func() {
 			if recover() != nil {
 				// Panic values may include secrets; do not serialize them.
-				logger.Error("request panic recovered", "method", c.Request.Method, "path", c.Request.URL.Path)
+				attrs := []slog.Attr{slog.String("method", SafeMethod(c.Request.Method)), slog.String("path", Route(c))}
+				attrs = append(attrs, LogCorrelation(c.Request.Context())...)
+				logger.LogAttrs(c.Request.Context(), slog.LevelError, "request panic recovered", attrs...)
 				if !c.Writer.Written() {
 					Error(c, http.StatusInternalServerError, "internal_error", "An internal error occurred")
 				} else {

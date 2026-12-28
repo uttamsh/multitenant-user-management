@@ -18,6 +18,7 @@ type Config struct {
 	SwaggerEnabled  bool
 	PlatformEnabled bool
 	RateLimit       TenantRateLimit
+	Observability   Observability
 	HTTPAddr        string
 	DatabaseURL     string
 	DBMaxConns      int32
@@ -71,6 +72,9 @@ func Load() (Config, error) {
 	}
 	c.SwaggerEnabled = enabled
 	if c.RateLimit, err = loadTenantRateLimit(); err != nil {
+		return Config{}, err
+	}
+	if c.Observability, err = loadObservability(c.AppEnv); err != nil {
 		return Config{}, err
 	}
 	if _, _, err := net.SplitHostPort(c.HTTPAddr); err != nil {

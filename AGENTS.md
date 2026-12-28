@@ -65,7 +65,7 @@
 - Set AUTH_TEST_DATABASE_URL, PHASE3_TEST_DATABASE_URL, RBAC_TEST_DATABASE_URL,
   PLATFORM_TEST_DATABASE_URL and PROVISIONING_TEST_DATABASE_URL privately.
 - Run `python3 scripts/run-integration-tests.py` and its `-race` variant;
-  all eleven mandatory suites/children must execute without required-suite skips.
+  all twelve mandatory suites/children must execute without required-suite skips.
   Register new suites in the runner/contracts/CI; update this count when it changes.
 - If resources require it, use `GOMAXPROCS=2 GOFLAGS=-p=1`; report actual flags/results.
 - Report failures, skipped/blocked checks and limitations honestly; hosted CI needs hosted evidence.

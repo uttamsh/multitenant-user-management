@@ -10,7 +10,7 @@ import (
 	"log/slog"
 )
 
-func tenantRateLimiter(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (server.Registrar, func(), error) {
+func tenantRateLimiter(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger, metrics *ratelimit.Metrics) (server.Registrar, func(), error) {
 	if err := database.RequireTenantRateLimitSchema(ctx, pool, cfg.DBTimeout); err != nil {
 		return nil, nil, err
 	}
@@ -19,7 +19,6 @@ func tenantRateLimiter(ctx context.Context, cfg config.Config, pool *pgxpool.Poo
 	if err != nil {
 		return nil, nil, err
 	}
-	metrics := &ratelimit.Metrics{}
 	backend, err := ratelimit.NewMemory(c.MaxBuckets, c.IdleTTL, metrics)
 	if err != nil {
 		return nil, nil, err

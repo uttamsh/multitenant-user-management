@@ -52,7 +52,9 @@ func (m *Middleware) Enforce(c *gin.Context) bool {
 		}
 		m.service.metrics.unavailable.Add(1)
 		if sampled(&m.lastError) {
-			m.logger.Warn("tenant rate enforcement unavailable", "component", "tenant_rate_limit")
+			attrs := []slog.Attr{slog.String("component", "tenant_rate_limit")}
+			attrs = append(attrs, middleware.LogCorrelation(c.Request.Context())...)
+			m.logger.LogAttrs(c.Request.Context(), slog.LevelWarn, "tenant rate enforcement unavailable", attrs...)
 		}
 		middleware.Error(c, 503, "rate_limit_unavailable", "Request admission temporarily unavailable")
 		return false
@@ -67,7 +69,9 @@ func (m *Middleware) Enforce(c *gin.Context) bool {
 		}
 		c.Header("Retry-After", strconv.FormatInt(seconds, 10))
 		if sampled(&m.lastThrottle) {
-			m.logger.Warn("tenant request rate exceeded", "tenant_id", id.TenantID, "method", c.Request.Method, "route", c.FullPath(), "retry_after_seconds", seconds)
+			attrs := []slog.Attr{slog.String("method", middleware.SafeMethod(c.Request.Method)), slog.String("route", middleware.Route(c)), slog.Int64("retry_after_seconds", seconds)}
+			attrs = append(attrs, middleware.LogCorrelation(c.Request.Context())...)
+			m.logger.LogAttrs(c.Request.Context(), slog.LevelWarn, "tenant request rate exceeded", attrs...)
 		}
 		middleware.Error(c, 429, "rate_limited", "Tenant request rate limit exceeded")
 		return false
